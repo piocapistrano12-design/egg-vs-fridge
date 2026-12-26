@@ -43,7 +43,7 @@ npm start       # try the app
 npm run exe     # makes dist/Egg-vs-Fridge.exe
 ```
 
-Pushing a tag such as `v1.0.1` builds and tests the .exe on Windows and adds it to a release.
+Pushing a change to `main` builds and tests the .exe on Windows. If the version in `package.json` is new, it also makes a release.
 
 ## Test
 

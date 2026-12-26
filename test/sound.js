@@ -1,5 +1,5 @@
 // every line decodes, and the first one is audible through the game's own mixer
-const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});const p=await b.newPage();await p.goto('http://localhost:8123/vendor/three-LICENSE.txt');
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});const p=await b.newPage();await p.goto('http://localhost:8123/package.json');
 const src=require('fs').readFileSync(__dirname+'/../index.html','utf8'),a=src.indexOf('/* ---------- sound and'),z=src.indexOf('let fallFrom');
 console.log(await p.evaluate(async code=>{document.body.innerHTML='<div id=say></div>';const f=new Function('return(async()=>{const $=i=>document.getElementById(i),{max}=Math;'+code+`
 wake();let bad=[],sec=0;for(const k in LINES){try{const a=await ac.decodeAudioData((await clip(k)).slice(0));sec+=a.duration;if(a.duration<.4)bad.push(k)}catch(e){bad.push(k+e)}}
