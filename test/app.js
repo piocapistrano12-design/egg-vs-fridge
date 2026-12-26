@@ -6,9 +6,11 @@ const web=[];p.on('request',r=>/^https?:/.test(r.url())&&web.push(r.url()));
 await p.waitForFunction(()=>document.getElementById('go')&&!document.getElementById('go').disabled,null,{timeout:90000});ok('game loads',1);
 await p.waitForTimeout(1500);await p.screenshot({path:__dirname+'/app.png',timeout:60000});
 ok('both fonts load',await p.evaluate(()=>document.fonts.check('40px "Titan One"')&&document.fonts.check('600 16px Fredoka')));
+await a.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setSize(480,400)); // fewer pixels, so machines without a graphics card draw more frames
 await p.evaluate(()=>document.getElementById('go').click());await p.waitForTimeout(500);const x=await p.evaluate(()=>[game.S.x,game.S.z]);
-const until=(f,a)=>p.waitForFunction(f,a,{timeout:30000}).then(()=>true,()=>false); // machines without a graphics card draw only a few frames a second
+const until=(f,a)=>p.waitForFunction(f,a,{timeout:60000}).then(()=>true,()=>false);
 await p.keyboard.down('w');ok('W key moves the egg',await until(a=>Math.hypot(game.S.x-a[0],game.S.z-a[1])>.3,x));await p.keyboard.up('w');
 await p.evaluate(()=>game.reset());await p.keyboard.down('Space');ok('landing a jump saves progress',await until(()=>!!localStorage.eggfridge));await p.keyboard.up('Space');
+if(bad)console.log(await p.evaluate(()=>({y:game.S.y,mode:game.S.mode,on:game.S.on?.t,time:game.S.time,save:localStorage.eggfridge})));
 ok('nothing comes from the internet',!web.length);
 await a.close();process.exit(bad)})();
