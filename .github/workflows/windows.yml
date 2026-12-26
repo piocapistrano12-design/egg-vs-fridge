@@ -1,0 +1,37 @@
+# Push a tag such as v1.0.0: builds the .exe on a real Windows machine, plays it there, then attaches it to a release.
+name: Windows app
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run exe
+      - name: Play the packaged app
+        run: node test/app.js "dist/win-unpacked/Egg vs Fridge.exe"
+      - name: The single .exe starts too
+        shell: pwsh
+        run: |
+          Start-Process dist/Egg-vs-Fridge.exe
+          foreach ($i in 1..30) { Start-Sleep 2; $w = Get-Process | Where-Object MainWindowTitle -eq 'Egg vs fridge'; if ($w) { 'window is open'; exit 0 } }
+          Get-Process | Where-Object Name -like '*egg*' | Out-String; throw 'no game window after 60 seconds'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows
+          path: |
+            dist/Egg-vs-Fridge.exe
+            test/app.png
+      - run: gh release create ${{ github.ref_name }} dist/Egg-vs-Fridge.exe --title "Egg vs Fridge ${{ github.ref_name }}" --notes "Download Egg-vs-Fridge.exe and double-click it. Windows 10 or 11, 64-bit. Nothing to install, and it works offline."
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}

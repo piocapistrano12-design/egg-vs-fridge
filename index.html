@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Egg vs fridge</title>
+<meta name="claude:search" content="A 3D rage platformer. You play an egg climbing a spiral of kitchenware around a giant fridge, with no checkpoints, lying signs, dodging plates and a recorded British narrator who mocks every fall. Sunlit mint, cream and tomato kitchen with textured wood, tile, steel and ceramic, with chunky clay buttons and a height rail that marks every fall, keyboard, mouse or touch controls with a floating joystick that appears where you press. Similar in spirit to Getting Over It, Only Up and Jump King.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:"Titan One";src:url(vendor/titan-one.woff2)}
+@font-face{font-family:Fredoka;font-weight:500;src:url(vendor/fredoka-500.woff2)}
+@font-face{font-family:Fredoka;font-weight:600;src:url(vendor/fredoka-600.woff2)}
+@font-face{font-family:Fredoka;font-weight:700;src:url(vendor/fredoka-700.woff2)}
+:root{color-scheme:light;--red:#d93a1e;--deep:#8f1f0c;--butter:#ffcf4a;--ink:#16302a;--cream:#fff7e4;--mint:#2fb98c;--clay:inset 0 4px 0 #ffffff80,inset 0 -6px 0 #00000026,0 8px 0 #16302a,0 18px 30px #16302a59}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#f3d9ae;color:var(--ink);font:600 16px/1.4 Fredoka,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#wipe,#vig{position:fixed;inset:0;pointer-events:none}#vig{background:radial-gradient(ellipse at 50% 45%,#0000 55%,#3a1c0a59)}#wipe{background:#16302a;opacity:0;transition:opacity .22s ease-in-out}#wipe.on{opacity:1}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2,b,button{font-family:"Titan One",Fredoka,system-ui,sans-serif;font-weight:400}
+h1,h2,p{margin:0}h1,h2{line-height:.95}
+button{min-height:52px;padding:10px 24px;border:4px solid var(--ink);border-radius:20px;background:var(--red);color:#fff;font-size:20px;cursor:pointer;box-shadow:inset 0 4px 0 #ffffff59,inset 0 -5px 0 #00000026,0 6px 0 var(--ink);transition:transform .15s ease-out,box-shadow .15s ease-out,filter .15s}
+button:hover{filter:brightness(1.07)}
+button:active{transform:translateY(5px);box-shadow:inset 0 4px 0 #ffffff59,0 1px 0 var(--ink)}
+button.alt{background:var(--butter);color:var(--ink)}
+:focus-visible{outline:4px solid #fff;outline-offset:3px}
+svg{display:block;width:26px;height:26px}
+#hud{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));display:flex;gap:10px;align-items:flex-start;pointer-events:none}
+.chip{display:flex;align-items:center;gap:8px;background:var(--cream);border:4px solid var(--ink);border-radius:18px;padding:5px 14px 5px 9px;box-shadow:inset 0 -4px 0 #00000014,0 5px 0 var(--ink)}
+.chip b{font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
+#snd{margin-left:auto;pointer-events:auto;min-height:48px;width:52px;padding:0;display:grid;place-items:center}
+#stop{display:none;pointer-events:auto;min-height:48px;padding:0 14px;font-size:17px}.demo #stop{display:block}.demo #stick,.demo #jump{display:none}
+#rail{position:fixed;right:max(30px,env(safe-area-inset-right));top:96px;bottom:44px;width:22px;background:var(--cream);border:4px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);pointer-events:none}
+.touch #rail{bottom:190px}
+#fill{position:absolute;inset:0;transform:scaleY(0);transform-origin:bottom;will-change:transform;background:var(--mint);border-radius:10px}
+#rail u{position:absolute;left:-3px;width:20px;height:5px;margin-bottom:-2px;background:var(--red);border-radius:3px}
+#rail span{position:absolute;right:26px;bottom:0;margin-bottom:-14px;will-change:transform;white-space:nowrap;background:var(--ink);color:#fff;border-radius:10px;padding:2px 9px;font-size:15px;font-variant-numeric:tabular-nums}
+#bst{background:var(--butter)!important;color:var(--ink)!important}
+#say{position:fixed;left:50%;bottom:max(40px,env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);width:max-content;max-width:min(560px,calc(100% - 150px));background:var(--ink);color:#fff;border-radius:18px;padding:12px 20px;text-align:center;font-size:19px;pointer-events:none;opacity:0;transition:opacity .2s,transform .2s;text-wrap:balance}
+.touch #say{bottom:auto;top:92px;font-size:17px;max-width:calc(100% - 130px)}
+#say.on{opacity:1;transform:translateX(-50%)}
+#splat{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;pointer-events:none}
+#splat h2{font-size:clamp(76px,19vw,190px);color:var(--butter);-webkit-text-stroke:clamp(8px,1.4vw,16px) var(--ink);paint-order:stroke fill;transform:rotate(-5deg);animation:stamp .28s cubic-bezier(.2,1.6,.4,1)}
+#splat p{background:var(--cream);border:4px solid var(--ink);border-radius:18px;padding:8px 20px;font-size:clamp(18px,3vw,26px);box-shadow:0 6px 0 var(--ink)}
+@keyframes stamp{from{transform:rotate(9deg) scale(2.4);opacity:0}}
+#menu{position:fixed;left:max(5vw,20px);top:50%;transform:translateY(-50%);width:min(470px,calc(100% - 40px));display:grid;gap:20px;justify-items:start}
+#menu h1{font-size:clamp(70px,11vw,132px);line-height:.82;color:var(--cream);-webkit-text-stroke:clamp(10px,1.3vw,16px) var(--ink);paint-order:stroke fill;filter:drop-shadow(0 8px 0 var(--ink));transform:rotate(-3deg)}
+#menu h1 span{display:block}#menu h1 small{font-size:.5em}
+#load{background:var(--cream);border:4px solid var(--ink);border-radius:18px;padding:10px 16px;font-size:18px;box-shadow:0 5px 0 var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:14px}
+#go{font-size:26px;min-height:64px;padding:10px 30px}
+#keys,#cred{background:var(--cream);border-radius:12px;padding:6px 12px}#keys{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:15px}
+kbd{font:inherit;background:var(--cream);border:3px solid var(--ink);border-bottom-width:6px;border-radius:9px;padding:1px 9px;margin-right:4px}
+#cred{font-size:13px}
+.card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 32px));background:var(--cream);border:4px solid var(--ink);border-radius:28px;padding:24px;display:grid;gap:14px;box-shadow:var(--clay)}
+#rate{width:min(340px,calc(100% - 48px));z-index:3}
+#rate h2{font-size:26px;padding-right:56px}
+#stars{gap:6px;flex-wrap:nowrap}#stars button{flex:1;padding:0;min-height:48px;border-radius:14px;display:grid;place-items:center}
+#shut{position:absolute;right:14px;top:14px;min-height:46px;width:46px;padding:0;font-size:18px;border-radius:14px}
+#won{border-radius:0;border:0;padding:30px 26px 38px;box-shadow:none;filter:drop-shadow(0 12px 18px #16302a80);--z:12px;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--z)) 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--z)) 100%}
+#won h2{font-size:40px;text-align:center}
+#won dl{margin:0;border-block:3px dashed var(--ink);padding:12px 0;display:grid;gap:6px;font-variant-numeric:tabular-nums}
+#won dl div{display:flex;justify-content:space-between;gap:12px}#won dd{margin:0}
+#won p{text-align:center}
+[hidden]{display:none!important}
+#stick,#jump{position:fixed;pointer-events:none;border-radius:50%;opacity:0;transform:translate(-50%,-50%) scale(.8);transition:opacity .18s,transform .18s cubic-bezier(.2,1.5,.4,1)}
+#stick{left:92px;top:calc(100% - max(96px,env(safe-area-inset-bottom) + 68px));width:130px;height:130px;background:#fff7e480;border:4px solid var(--ink)}
+#stick i{position:absolute;left:33px;top:33px;width:56px;height:56px;border-radius:50%;background:var(--cream);border:4px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
+#jump{left:calc(100% - 80px);top:calc(100% - max(88px,env(safe-area-inset-bottom) + 60px));width:112px;height:112px;padding:0;font-size:22px}
+.touch #stick,.touch #jump{opacity:.6;transform:translate(-50%,-50%)}
+#stick.on,#jump.on{opacity:1!important;transform:translate(-50%,-50%)}
+@media(max-width:700px){#easy,#watch{font-size:16px;padding:10px 12px}.row{gap:12px 8px}#menu{top:auto;bottom:max(20px,env(safe-area-inset-bottom));transform:none;gap:16px}#menu h1{font-size:23vw}#load{font-size:16px}.chip b{font-size:19px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="vig"></div><div id="wipe"></div>
+<div id="hud" hidden>
+  <div class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9c1-5 6-7 9-5s7 1 8 5-2 5-2 8-5 5-8 3-5 0-7-3 0-5 0-8z" fill="#fff" stroke="#16302a" stroke-width="2"/><circle cx="12.5" cy="12" r="4" fill="#ffb51f"/></svg><b id="n" aria-label="splats">0</b></div>
+  <div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="#16302a" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8.5" fill="#fff"/><path d="M12 8.5V13l3 2M9.5 2h5"/></svg><b id="t" aria-label="time wasted">0:00</b></div>
+  <button id="snd" class="alt" aria-label="Mute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="wave" d="M16.5 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg></button>
+  <button id="stop">Stop</button>
+</div>
+<div id="rail" hidden><div id="fill"></div><div id="marks"></div><span id="bst">best</span><span id="h">0 cm</span></div>
+<div id="splat" hidden><h2>Splat</h2><p id="loss"></p></div>
+<div id="say" role="status"></div>
+<div id="stick" hidden><i></i></div><button id="jump" hidden tabindex="-1" aria-hidden="true">Jump</button>
+<main id="menu">
+  <h1><span>Egg <small>vs</small></span><span>fridge</span></h1>
+  <p id="load">Climb the fridge. Reach the nest. There are no checkpoints, and you are an egg.</p>
+  <div class="row"><button id="go" disabled>Loading</button><button id="easy" class="alt" aria-pressed="false">Easy mode: off</button><button id="watch" class="alt" disabled>Watch a bot win</button></div>
+  <p id="keys"><span><kbd>WASD</kbd>or hold the mouse and drag: move</span><span><kbd>Space</kbd>or click: jump</span><span><kbd>Scroll</kbd>look</span><span><kbd>R</kbd>give up</span></p>
+  <p id="cred">Kitchen models by Kay Lousberg, KayKit (CC0). Narrator: Kokoro voice model (Apache 2.0)</p>
+</main>
+<div id="rate" class="card" hidden>
+  <button id="shut" class="alt" aria-label="Close">X</button>
+  <h2>Enjoying the game?</h2><p>Rate us now. The game is not paused.</p>
+  <div class="row" id="stars"></div>
+</div>
+<div id="won" class="card" hidden>
+  <h2 id="wh">Fine.<br>You won.</h2>
+  <dl id="bill"></dl><p id="wt">No refunds. You cannot put this on a CV.</p>
+  <div class="row"><button id="copy" class="alt">Copy brag</button><button id="again">Do it again</button></div>
+</div>
+<script src="vendor/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), {sin,cos,abs,hypot,min,max,PI,atan2,sign}=Math;
+const clamp=(v,a,b)=>min(b,max(a,v));
+if(!self.THREE){$('load').textContent='The 3D library did not load. Reload the page, and yes, this counts as a splat.';throw Error('three.js missing')}
+
+/* ---------- course ---------- */
+// d: distance along the spiral from the last step, dy: rise, l: length along it, w: width across it, r: disc radius, o: offset outward
+const R=14, G=32, JUMP=13, SPEED=7.5, EGG=1.1;
+const course=[
+ {t:'board',d:0,dy:.6,l:4,w:4},
+ {t:'board',d:5,dy:1,l:3,w:3.4},
+ {t:'plate',d:5,dy:1.2,r:1.7},
+ {t:'crate',m:'crate_buns',d:5,dy:1.3,l:2.6,w:3.2},
+ {t:'toast',d:5,dy:1,l:2.4,w:2.4,say:'toast'},
+ {t:'plate',d:5,dy:1,r:1.5,o:1.9,sign:'NOT SAFE',say:'notsafe'},
+ {t:'plate',d:0,dy:0,r:1.5,o:-1.9,sign:'SAFE',fake:1,say:'safe'},
+ {t:'board',d:5,dy:1.1,l:3,w:3.4,flag:1,say:'flag'},
+ {t:'butter',d:6.2,dy:1,l:5.5,w:2.4,say:'butter'},
+ {t:'plate',d:6.4,dy:1,r:1.6,shy:2.6,say:'shy'},
+ {t:'can',d:4.8,dy:1.3,r:.95},
+ {t:'can',d:4.4,dy:1.5,r:.85},
+ {t:'pan',d:5,dy:.9,r:1.9,hot:1.3,say:'pan'},
+ {t:'plate',d:7.6,dy:.8,r:3.5,spin:1.7,say:'whisk'},
+ {t:'board',d:7,dy:1,l:2.8,w:2.8,sway:2.4},
+ {t:'plate',d:5.2,dy:1.3,r:1.6,bob:1},
+ {t:'board',d:5.2,dy:1.2,l:3.4,w:3.4,sign:'REST AREA',hot:2.6,rate:1,say:'rest'},
+ {t:'toast',d:5,dy:1,l:2,w:2.2},
+ {t:'toast',d:4.8,dy:1.1,l:2,w:2.2},
+ {t:'toast',d:4.8,dy:1.1,l:1.9,w:2},
+ {t:'crate',m:'crate_cheese',d:4.8,dy:1,l:2.8,w:3},
+ {t:'board',d:9.2,dy:.8,l:12,w:2.8,roll:1,say:'tomato'},
+ {t:'glass',d:9.4,dy:.7,l:2.8,w:3,sign:'JUST TRUST ME',say:'glass'},
+ {t:'plate',d:5.2,dy:1,r:1.5,shy:-2.6,say:'shy2'},
+ {t:'plate',d:5,dy:1,r:1.5,o:-1.9,sign:'SAFE',say:'safe2'},
+ {t:'plate',d:0,dy:0,r:1.5,o:1.9,sign:'NOT SAFE',fake:1,say:'notsafe2'},
+ {t:'butter',d:5.2,dy:1,l:3.4,w:2.6,sway:1.6},
+ {t:'plate',d:7,dy:.9,r:3.5,spin:-2.5,say:'whisk2'},
+ {t:'can',d:6.6,dy:1.2,r:.8},
+ {t:'can',d:4.4,dy:1.4,r:.75},
+ {t:'pan',d:4.8,dy:.8,r:1.7,hot:.9},
+ {t:'toaster',d:5,dy:.8,l:2.4,w:3,say:'toaster'},
+ {t:'board',d:5.6,dy:6,l:3.2,w:3.4,sign:'NEARLY THERE',say:'nearly'},
+ {t:'toast',d:5,dy:1,l:1.9,w:2},
+ {t:'plate',d:5,dy:1,r:1.5,shy:2.6},
+ {t:'nest',d:5.4,dy:1,r:2,trap:1.7},
+];
+let ang=0,y=0;
+for(const p of course){ang+=p.d/R;y+=p.dy;p.a=ang;p.y0=y;p.h=p.t=='can'?1.6:p.t=='crate'?.9:p.t=='toaster'?1.5:p.spin?2.3:.4}
+const TOP=y+.6, last=course[course.length-1];
+const top_={t:'top',a:0,y0:TOP,r:9,h:.4,R:0};course.push(top_);
+const P=course;for(const p of P){p.ca=cos(p.a);p.sa=sin(p.a)}
+function place(p,time){
+  p.px=p.x;p.py=p.y;p.pz=p.z;
+  const rr=(p.R??R)+(p.o||0)+(p.off||0)+(p.sway?sin(time*2)*p.sway:0);
+  p.x=p.ca*rr;p.z=p.sa*rr;p.y=p.y0+(p.bob?sin(time*1.8)*p.bob:0)-(p.drop||0);
+}
+const solid=p=>!p.fake&&!p.gone;
+const outside=(p,u,v)=>(p.r?hypot(u,v)-p.r:max(abs(u)-p.l/2,abs(v)-p.w/2))-.18;
+let U=0,W=0;const loc=(p,x,z)=>{const dx=x-p.x,dz=z-p.z;U=-p.sa*dx+p.ca*dz;W=p.ca*dx+p.sa*dz};
+const local=(p,x,z)=>{loc(p,x,z);return[U,W]};
+const inside=(p,u,v,m)=>p.r?hypot(u,v)<p.r+m:abs(u)<p.l/2+m&&abs(v)<p.w/2+m;
+
+/* ---------- simulation: no drawing in here, so the climb can be tested without a screen ---------- */
+const S={x:0,y:0,z:0,vx:0,vy:0,vz:0,on:null,peak:0,mode:'menu',time:0,run:0,wait:0,coyote:0,buf:0,best:0,splats:0,hops:0,nx:0,nz:0,won:0};
+const In={x:0,z:0,jump:false};
+let ev=()=>{};
+function reset(){
+  for(const p of P){p.off=p.drop=p.heat=p.fall=0;p.gone=p.dodged=p.told=false;place(p,S.time)}
+  Object.assign(S,{x:P[0].x,y:P[0].y,z:P[0].z,vx:0,vy:0,vz:0,on:P[0],peak:P[0].y,mode:'play',wait:0,buf:0,hops:0,nx:0,nz:0,miss:0,snap:0,life:S.run,idle:0});S.ox=S.x;S.oy=S.y;S.oz=S.z;ev('back');
+}
+function hit(vx,vy,vz){S.vx=vx;S.vy=vy;S.vz=vz;S.on=null;S.coyote=0;S.stun=.35;ev('bonk')}
+function step(dt){
+  S.time+=dt;S.ox=S.x;S.oy=S.y;S.oz=S.z;
+  for(const p of P){
+    if(p.shy){
+      const near=hypot(S.x-p.x,S.z-p.z);
+      if(!S.on&&!p.dodged&&near<4.3&&abs(S.y-p.y)<4){p.dodged=true;ev('dodge',p)}
+      if(p.dodged&&near>9)p.dodged=false;
+      p.off+=clamp((p.dodged?p.shy:0)-p.off,-9*dt,9*dt);
+    }
+    if(p.fall){p.fall+=dt;if(p.fall>.55){p.gone=true;p.drop+=12*dt*(p.fall-.3)*4}if(p.fall>4){p.fall=p.drop=0;p.gone=false}}
+    place(p,S.time);
+  }
+  if(S.mode=='splat'){S.wait-=dt;if(S.wait<=0)reset();return}
+  if(S.mode!='play')return;
+  S.run+=dt;S.stun=max(0,(S.stun||0)-dt);
+  const on=S.on;
+  if(on){S.x+=on.x-on.px;S.y=on.y;S.z+=on.z-on.pz}
+  // steering
+  const slip=on&&on.t=='butter',acc=(S.stun?4:on?(slip?9:60):34)*dt,ix=In.x*SPEED-S.vx,iz=In.z*SPEED-S.vz,il=hypot(ix,iz);
+  if(il>1e-6){const k=min(1,acc/il);S.vx+=ix*k;S.vz+=iz*k}
+  // jumping, with a little forgiveness so that every death is your fault
+  S.coyote=on?.1:S.coyote-dt;S.buf-=dt;
+  if(In.jump&&!S.held)S.buf=.12;
+  S.held=In.jump;
+  if(S.buf>0&&S.coyote>0){S.vy=JUMP;S.on=null;S.coyote=S.buf=0;ev('jump')}
+  if(!S.on)S.vy=max(-45,S.vy-G*dt);
+  const oy=S.y;
+  S.x+=S.vx*dt;S.z+=S.vz*dt;if(!S.on)S.y+=S.vy*dt;
+  // surfaces
+  let land=null;
+  for(const p of P){
+    if(!solid(p)){
+      if(p.fake&&!p.told){loc(p,S.x,S.z);const u=U,v=W;if(S.vy<0&&S.y<p.y&&S.y>p.y-1&&inside(p,u,v,0)){p.told=true;ev('land',p)}}
+      continue;
+    }
+    loc(p,S.x,S.z);const u=U,v=W,e=outside(p,u,v);
+    if(S.vy<0&&oy>=p.y&&S.y<p.y&&e>0&&e<1)S.miss=e;
+    if(S.vy<=0&&inside(p,u,v,.18)&&S.y<=p.y+.02&&max(oy,S.y)>=p.y-.4&&(!land||p.y>land.y)){land=p;continue}
+    if(S.y<p.y-.4&&S.y+EGG>p.y-p.h&&p.t!='top'&&inside(p,u,v,.35)){
+      if(S.vy>0&&oy+EGG<=p.y-p.h+.1){S.vy=0;S.y=p.y-p.h-EGG}
+      else if(p.r){const k=(p.r+.35)/(hypot(u,v)||1);const du=u*(k-1),dv=v*(k-1);S.x+=-p.sa*du+p.ca*dv;S.z+=p.ca*du+p.sa*dv}
+      else{let du=0,dv=0;const eu=p.l/2+.35-abs(u),e=p.w/2+.35-abs(v);if(eu<e)du=eu*(sign(u)||1);else dv=e*(sign(v)||1);S.x+=-p.sa*du+p.ca*dv;S.z+=p.ca*du+p.sa*dv}
+    }
+  }
+  // fridge body and room walls
+  const rad=hypot(S.x,S.z);
+  if(S.y<TOP-.5&&rad<9.4){S.x*=9.4/(rad||1);S.z*=9.4/(rad||1)}
+  if(rad>29){S.x*=29/rad;S.z*=29/rad}
+  const floor=!land&&S.y<=0&&S.vy<=0;
+  if(land||floor){
+    const drop=S.peak-(land?land.y:0);if(!on)S.fell=-S.vy;const fresh=S.on!==land||!on;
+    {const up=(land?land.y:0)-S.y;if(up>.03&&up<1&&!on){S.snap+=up;S.oy+=up}}S.y=land?land.y:0;S.vy=0;S.peak=S.y;
+    if(floor&&drop>9){S.splats++;S.lost=drop;S.mode='splat';S.wait=1.7;S.on=null;S.vx=S.vz=0;ev('splat',land);return}
+    S.on=land||(S.fl??={t:'floor',x:0,y:0,z:0,px:0,pz:0});
+    if(fresh){ev('land',S.on);if(drop>9)ev('caught',S.on);S.miss=0}
+  }else{S.on=null;S.peak=max(S.peak,S.y)}
+  S.best=max(S.best,S.on?S.y:0);
+  // tricks
+  const p=S.on;
+  for(const q of P)if(q.hot&&q!==p)q.heat=max(0,(q.heat||0)-dt);
+  if(!p)return;
+  if(p.t=='toast'&&!p.fall)p.fall=dt;
+  if(p.t=='toaster'){S.vy=22;S.on=null;S.coyote=0;ev('boing',p);return}
+  if(p.hot&&(p.heat=(p.heat||0)+dt)>p.hot){p.heat=0;ev('hot',p);hit(cos(p.a)*10+sin(p.a)*3,13,sin(p.a)*10-cos(p.a)*3);return}
+  if(p.trap){
+    if(!p.fall0){p.fall0=1;ev('fakewin',p)}
+    p.heat=(p.heat||0)+dt;
+    if(p.heat>p.trap){p.fall=.56;p.gone=true;S.on=null;p.heat=0;ev('trap',p)}
+  }
+  if(p.t=='top'){
+    if(hypot(S.x-S.nx,S.z-S.nz)<(S.hops<2?2.6:1.3)){
+      if(S.hops<2){S.hops++;const a=atan2(S.nz-S.z,S.nx-S.x)+(S.hops==1?.9:2.2);S.nx=cos(a)*5;S.nz=sin(a)*5;ev('hop')}
+      else{S.mode='won';S.won++;ev('won')}
+    }
+  }
+  if(p.spin){
+    const a=S.time*p.spin,dx=S.x-p.x,dz=S.z-p.z,c=cos(a),s=sin(a);
+    if(abs(dx*s-dz*c)<.5&&hypot(dx,dz)>.3){const k=sign(p.spin);hit(-dz/hypot(dx,dz)*k*8+dx*1.5,8,dx/hypot(dx,dz)*k*8+dz*1.5)}
+  }
+  if(p.roll)for(let i=0;i<2;i++)if(abs(local(p,S.x,S.z)[0]-tomatoAt(i))<.8){hit(sin(p.a)*8+cos(p.a)*5,8,-cos(p.a)*8+sin(p.a)*5);break}
+}
+// the whisk and tomatoes only reach an egg that is standing, so a jump always clears them
+const tomatoAt=(i,t=S.time)=>5.8-((t*4+i*5.8)%11.6);
+for(const p of P)place(p,0);
+
+/* ---------- drawing ---------- */
+const T=THREE,scene=new T.Scene();T.ColorManagement.legacyMode=false;
+let gl;
+try{gl=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});if(!gl.capabilities.isWebGL2)throw 0}catch(e){$('load').textContent='This game needs WebGL 2, and this browser has it switched off.';throw e}
+gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;gl.outputEncoding=T.sRGBEncoding;gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.15;
+document.body.prepend(gl.domElement);
+scene.background=new T.Color('#cfeaf5');
+const cam=new T.PerspectiveCamera(58,1,.1,260);
+const ROOF=TOP+15, SUN=new T.Vector3(.42,.84,-.34).normalize();
+
+/* one shader for every solid thing: each corner carries a colour and a surface number, so a whole platform is one draw */
+const LAYERS=['plaster','tile','floor','wood','paint','steel','iron','enamel','ceramic','counter','crumb','crust','butter','skin','straw','paper','shell','cloth','pane'];
+const CELL=[6,6,5,5,8,7,3,7, 7,7,1,11,0,3,7,12, 13,13,12,13,13,13,13,13, 18,18,7,7,9,4,9,4]; // which surface each swatch of the KayKit colour sheet is made of
+const surf={value:null},relief={value:null},kitTex={value:null},beams={value:1};
+// slices one jpg of 6x3 tiles into a stack of repeating textures
+async function stack(n){
+  const r=await fetch(`tex/${n}.jpg`);if(!r.ok)throw 0;
+  const im=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none'}),N=512,out=new Uint8Array(N*N*4*18),c=document.createElement('canvas');c.width=c.height=N;
+  const g=c.getContext('2d',{willReadFrequently:true});
+  for(let i=0;i<18;i++){g.drawImage(im,i%6*N,(i/6|0)*N,N,N,0,0,N,N);out.set(g.getImageData(0,0,N,N).data,i*N*N*4)}
+  const t=new T.DataArrayTexture(out,N,N,18);t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=min(8,gl.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t;
+}
+// sunlight only comes in through the panes of the glass roof; the beams are the same function seen from the side
+const SKY=`
+varying vec3 vW;uniform float uBeams;
+float panes(vec3 p){
+  float up=${ROOF.toFixed(1)}-p.y;vec2 q=p.xz+vec2(${(SUN.x/SUN.y).toFixed(4)},${(SUN.z/SUN.y).toFixed(4)})*up,s=vec2(.12+up*.013);
+  vec2 a=abs(fract(q/vec2(18.,24.)+.5)-.5)*vec2(18.,24.);
+  vec2 h=smoothstep(vec2(7.,9.6)+s,vec2(7.,9.6)-s,a);
+  float bar=mix(1.,smoothstep(.3-s.x,.3+s.x,a.y),.8*clamp(1.-up*.012,.3,1.));
+  return h.x*h.y*bar;
+}`;
+const COOK=T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, geometry, directLight );','getDirectionalLightInfo( directionalLight, geometry, directLight );directLight.color*=panes(vW);');
+const OCC=`
+float fr(vec3 p){vec2 d=abs(p.xz)-3.9;return length(max(d,0.))+min(max(d.x,d.y),0.)-4.4;}
+float corners(vec3 p,vec3 n){ // how much sky a spot can see, worked out from the shape of the room
+  float up=clamp(n.y,0.,1.),f=max(fr(p),0.),wl=50.-max(abs(p.x),abs(p.z)),o=1.;
+  o*=mix(1.-.55*exp(-max(p.y,0.)*.42),1.,up);
+  if(p.y<${(TOP-.4).toFixed(1)})o*=1.-.5*exp(-f*.34)*(.45+.55*up);
+  o*=1.-.45*exp(-max(wl-9.,0.)*.3)*up*step(p.y,.5);
+  o*=1.-.4*exp(-max(wl,0.)*.35);
+  return o*(.72+.28*smoothstep(0.,${TOP.toFixed(1)},p.y));
+}`;
+const AIR=`
+  {vec3 e=cameraPosition,d=vW-e;float L=length(d),reach=min(L,46.);d/=L;
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.62,.55,.42),.22*smoothstep(26.,95.,L));
+  if(uBeams>.5){float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),s=0.;for(int i=0;i<7;i++)s+=panes(e+d*reach*(float(i)+j)/7.);
+  gl_FragColor.rgb+=vec3(1.,.83,.56)*s/7.*reach*.0013*(1.+1.6*pow(max(dot(d,vec3(${SUN.toArray().map(v=>v.toFixed(3))})),0.),4.));}}
+`;
+function lit(m,full){
+  m.onBeforeCompile=s=>{
+    s.uniforms.uBeams=beams;
+    const inst='#ifdef USE_INSTANCING\nvW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvW=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif\n';
+    s.vertexShader='varying vec3 vW;\n'+(full?'attribute vec3 tint;attribute float lay;flat varying vec3 vT;flat varying float vL;varying vec2 vK;varying vec3 vP,vN;\n':'')+s.vertexShader.replace('#include <fog_vertex>',inst+(full?'vT=tint;vL=lay;vK=uv;vP=position;vN=normal;':''));
+    let f=s.fragmentShader.replace('#include <common>','#include <common>\n'+SKY+OCC).replace('#include <lights_fragment_begin>',COOK)
+      .replace('#include <aomap_fragment>','{float o=corners(vW,inverseTransformDirection(normal,viewMatrix));reflectedLight.indirectDiffuse*=o*mix(vec3(1.,.86,.7),vec3(1.),o);reflectedLight.indirectSpecular*=mix(.35,1.,o);}')
+      .replace('#include <tonemapping_fragment>',AIR+'#include <tonemapping_fragment>');
+    if(full){
+      Object.assign(s.uniforms,{uKit:kitTex,uSurf:surf,uRel:relief});
+      f=`precision highp sampler2DArray;
+uniform sampler2D uKit;uniform sampler2DArray uSurf,uRel;uniform mat3 normalMatrix;
+flat varying vec3 vT;flat varying float vL;varying vec2 vK;varying vec3 vP,vN;
+const float SIZE[19]=float[19](11.,7.,10.,3.6,8.,5.,3.,8.,4.,9.,3.,2.,4.,1.8,.9,3.,1.3,1.1,1.);
+`+f.replace('#include <map_fragment>',`
+  int LY=int(vL+.5);vec3 tone=vT;if(vK.x>-.5)tone*=texture2D(uKit,vK).rgb;
+  vec3 n0=normalize(vN),grad=vec3(0.);float rough=.08;
+  if(LY<18){
+    float k=1./SIZE[LY],l=vL;vec3 q=vP*k,dx=dFdx(q),dy=dFdy(q),w=pow(abs(n0),vec3(7.));w/=w.x+w.y+w.z;vec3 c=vec3(0.),r=vec3(0.),t;
+    if(w.x>.03){c+=w.x*textureGrad(uSurf,vec3(q.zy,l),dx.zy,dy.zy).rgb;t=textureGrad(uRel,vec3(q.zy,l),dx.zy,dy.zy).rgb;r+=w.x*t;grad+=w.x*vec3(0.,t.g-.5,t.r-.5);}
+    if(w.y>.03){c+=w.y*textureGrad(uSurf,vec3(q.zx,l),dx.zx,dy.zx).rgb;t=textureGrad(uRel,vec3(q.zx,l),dx.zx,dy.zx).rgb;r+=w.y*t;grad+=w.y*vec3(t.g-.5,0.,t.r-.5);}
+    if(w.z>.03){c+=w.z*textureGrad(uSurf,vec3(q.xy,l),dx.xy,dy.xy).rgb;t=textureGrad(uRel,vec3(q.xy,l),dx.xy,dy.xy).rgb;r+=w.z*t;grad+=w.z*vec3(t.r-.5,t.g-.5,0.);}
+    tone=LY==1||LY==2?pow(c,vec3(2.2)):tone*mix(vec3(1.),pow(c*2.,vec3(2.2)),LY==5?.35:LY==13?.5:1.);rough=clamp(r.b,.06,1.);grad*=2.;
+  }
+  diffuseColor.rgb*=tone;`)
+      .replace('#include <roughnessmap_fragment>','float roughnessFactor=rough;')
+      .replace('#include <metalnessmap_fragment>','float metalnessFactor=LY==5?.62:LY==6?.3:0.;')
+      .replace('#include <normal_fragment_maps>','normal=normalize(normal-normalMatrix*(grad-n0*dot(grad,n0))*1.15);')
+      .replace('#include <emissivemap_fragment>','if(LY==18)totalEmissiveRadiance+=vec3(.62,.86,1.)*1.5;');
+    }
+    s.fragmentShader=f;
+  };
+  m.customProgramCacheKey=()=>full?'solid':'lit';return m;
+}
+const solidMat=lit(new T.MeshStandardMaterial({envMapIntensity:.56}),1),PLAIN=new T.MeshBasicMaterial();
+const M=(c,l='enamel')=>({c:new T.Color(c),l:LAYERS.indexOf(l)}); // a colour on a surface
+const KIT={c:new T.Color('#fff'),kit:1};
+const mesh=(g,m,x=0,y=0,z=0,par)=>{if(typeof m=='string')m=M(m);const o=new T.Mesh(g,m.isMaterial?m:PLAIN);if(!m.isMaterial)o.look=m;o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;par?.add(o);return o};
+const paint=(tex,o)=>lit(new T.MeshStandardMaterial({map:tex,roughness:.75,envMapIntensity:.56,...o}));
+// folds every coloured mesh under a group into a single one
+function bake(root,keep){
+  root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),list=[];root.traverse(o=>o.look&&list.push(o));if(!list.length)return;
+  let nv=0,ni=0;for(const o of list){nv+=o.geometry.attributes.position.count;ni+=o.geometry.index?.count??o.geometry.attributes.position.count}
+  const p=new Float32Array(nv*3),n=new Float32Array(nv*3),uv=new Float32Array(nv*2).fill(-1),c=new Float32Array(nv*3),l=new Float32Array(nv),ix=new(nv>65535?Uint32Array:Uint16Array)(ni),v=new T.Vector3(),m=new T.Matrix4(),nm=new T.Matrix3();let a=0,b=0;
+  for(const o of list){
+    const g=o.geometry,q=g.attributes,k=o.look,N=q.position.count;m.multiplyMatrices(inv,o.matrixWorld);nm.getNormalMatrix(m);
+    for(let i=0;i<N;i++){v.fromBufferAttribute(q.position,i).applyMatrix4(m).toArray(p,(a+i)*3);v.fromBufferAttribute(q.normal,i).applyMatrix3(nm).normalize().toArray(n,(a+i)*3);k.c.toArray(c,(a+i)*3);l[a+i]=k.kit?q.lay.array[i]:k.l;if(k.kit){uv[(a+i)*2]=q.uv.array[i*2];uv[(a+i)*2+1]=q.uv.array[i*2+1]}}
+    if(g.index)for(let i=0;i<g.index.count;i++)ix[b++]=g.index.array[i]+a;else for(let i=0;i<N;i++)ix[b++]=a+i;a+=N;
+  }
+  const g=new T.BufferGeometry();for(const[k,d,w]of[['position',p,3],['normal',n,3],['uv',uv,2],['tint',c,3],['lay',l,1]])g.setAttribute(k,new T.BufferAttribute(d,w));g.setIndex(new T.BufferAttribute(ix,1));
+  if(root.look){root.geometry=g;root.material=solidMat;root.look=null;return root}
+  const o=new T.Mesh(g,keep||solidMat);o.castShadow=o.receiveShadow=true;for(const q of list)q.removeFromParent();root.add(o);return o;
+}
+const box=(w,h,d)=>new T.BoxGeometry(w,h,d),cyl=(a,b,h,n=40)=>new T.CylinderGeometry(a,b,h,n);
+const kit={};
+function unpack(rows){
+  const raw=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+  const tx=new T.TextureLoader().load(rows[0].src);tx.flipY=false;tx.encoding=T.sRGBEncoding;kitTex.value=tx;
+  for(const q of rows.slice(1)){
+    const g=new T.BufferGeometry(),p=new Uint16Array(raw(q.p)),f=new Float32Array(p.length),I=new Uint16Array(raw(q.i)),uv=Float32Array.from(new Uint16Array(raw(q.u)),v=>v/65535),lay=new Float32Array(p.length/3);
+    for(let i=0;i<p.length;i++)f[i]=q.min[i%3]+p[i]/65535*(q.max[i%3]-q.min[i%3]);
+    for(let i=0;i<I.length;i+=3){const m=k=>(uv[I[i]*2+k]+uv[I[i+1]*2+k]+uv[I[i+2]*2+k])/3,s=CELL[clamp(m(1)*4|0,0,3)*8+clamp(m(0)*8|0,0,7)];lay[I[i]]=lay[I[i+1]]=lay[I[i+2]]=s}
+    g.setAttribute('position',new T.BufferAttribute(f,3));g.setAttribute('normal',new T.BufferAttribute(Float32Array.from(new Int8Array(raw(q.m)),v=>v/127),3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setAttribute('lay',new T.BufferAttribute(lay,1));g.setIndex(new T.BufferAttribute(I,1));
+    kit[q.n]={g,min:q.min,max:q.max,d:q.max.map((v,i)=>v-q.min[i])};
+  }
+}
+const put=(n,k,x,y,z,par,ry=0,m)=>{const o=mesh(kit[n].g,m||KIT,x,y,z,par);o.scale.setScalar(k);o.rotation.y=ry;return o};
+// stretch a model to an exact box whose top is at y=0, so what you see is what you land on
+function fit(n,w,h,l,par,m,turn){const q=kit[n],o=new T.Group(),e=mesh(q.g,m||KIT,-(q.min[0]+q.max[0])/2,-q.max[1],-(q.min[2]+q.max[2])/2,o);o.scale.set((turn?l:w)/q.d[0],h/q.d[1],(turn?w:l)/q.d[2]);if(turn)o.rotation.y=PI/2;par.add(o);return e}
+function rbox(w,h,d,r,seg=10){ // rounded slab lying flat, top at y=0
+  const s=new T.Shape(),x=w/2,y=d/2;r=min(r,x,y);
+  s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.absarc(x-r,-y+r,r,-PI/2,0);s.lineTo(x,y-r);s.absarc(x-r,y-r,r,0,PI/2);s.lineTo(-x+r,y);s.absarc(-x+r,y-r,r,PI/2,PI);s.lineTo(-x,-y+r);s.absarc(-x+r,-y+r,r,PI,PI*1.5);
+  const b=min(.09,h/3),g=new T.ExtrudeGeometry(s,{depth:h-2*b,bevelSize:b,bevelOffset:-b,bevelThickness:b,bevelSegments:3,curveSegments:seg});
+  g.rotateX(PI/2);g.translate(0,-b,0);return g;
+}
+function canvasTex(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t}
+const label=(txt,bg,fg,w=512,h=192)=>canvasTex(w,h,g=>{g.fillStyle=bg;g.fillRect(0,0,w,h);for(let i=0;i<2600;i++){g.fillStyle=i%2?'#ffffff12':'#0000000d';g.fillRect(i*97.3%w,i*57.7%h,14+i%23,1)}g.strokeStyle=fg;g.lineWidth=12;g.strokeRect(14,14,w-28,h-28);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';let s=110;do g.font=`${s-=4}px "Titan One",sans-serif`;while(g.measureText(txt).width>w-70);g.fillText(txt,w/2,h/2+6)});
+
+// soft light and reflections come from a small stand-in kitchen: bright roof panes and windows, mint walls, warm floor
+{const e=new T.Scene(),g=box(1,1,1),B=(c,k,x,y,z,a,b,d)=>{const m=new T.Mesh(g,new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:T.DoubleSide}));m.position.set(x,y,z);m.scale.set(a,b,d);e.add(m)};
+ B('#a08d6c',.75,0,0,0,20,14,20);B('#c7a06a',.8,0,-6.9,0,19.8,.1,19.8);B('#2f9f7d',.55,0,-3.5,-9.9,19.8,6,.1);B('#2f9f7d',.55,0,-3.5,9.9,19.8,6,.1);B('#2f9f7d',.55,-9.9,-3.5,0,.1,6,19.8);B('#2f9f7d',.55,9.9,-3.5,0,.1,6,19.8);
+ for(const x of[-5.5,0,5.5])for(const z of[-5,5])B('#eaf6ff',6,x,6.85,z,3.6,.1,7);
+ for(const z of[-5,5])for(const s of[-1,1]){B('#dff1ff',4.5,s*9.8,1.5,z,.1,4.5,3.4);B('#dff1ff',4.5,z,1.5,s*9.8,3.4,4.5,.1)}
+ B('#ffdf9a',3,3,-6.8,2,4,.1,6);
+ const pm=new T.PMREMGenerator(gl);scene.environment=pm.fromScene(e,.025).texture;pm.dispose()}
+scene.add(new T.HemisphereLight('#dff3ff','#d79a5e',.22));
+const sun=new T.DirectionalLight('#ffd9a0',2.9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;sun.shadow.radius=2.2;
+const SB=19;Object.assign(sun.shadow.camera,{left:-SB,right:SB,top:SB,bottom:-SB,near:1,far:95});scene.add(sun,sun.target);
+const sR=new T.Vector3(0,1,0).cross(SUN).normalize(),sU=SUN.clone().cross(sR);
+// the shadow map moves in whole texels, otherwise every shadow edge crawls while you run
+function aimSun(x,y,z){const t=SB*2/2048,q=V.set(x,y,z),a=Math.round(q.dot(sR)/t)*t,b=Math.round(q.dot(sU)/t)*t,c=Math.round(q.dot(SUN));sun.target.position.set(0,0,0).addScaledVector(sR,a).addScaledVector(sU,b).addScaledVector(SUN,c);sun.position.copy(sun.target.position).addScaledVector(SUN,48)}
+
+function room(){
+  const fl=mesh(new T.PlaneGeometry(100,100),M('#fff','floor'),0,0,0,scene);fl.rotation.x=-PI/2;bake(fl);fl.geometry.rotateX(-PI/2);fl.rotation.x=0;fl.castShadow=false;
+  const C='kitchencounter_',low=[['stove_multi_decorated',C+'straight_A_decorated'],[C+'sink_backsplash',C+'straight_B_backsplash'],[C+'straight_A_decorated','oven'],[C+'straight_B_backsplash',C+'sink_backsplash']];
+  for(let i=0;i<4;i++){
+    const g=new T.Group();g.rotation.y=i*PI/2;scene.add(g);
+    put(i%2?'wall_orderwindow_decorated':'wall_window_closed',12.5,-25,0,-50,g);put(i%2?'wall_window_closed':'wall',12.5,25,0,-50,g);
+    [-27,-9,9,27].forEach((x,j)=>put(low[(i+(j>>1))%4][j%2],9,x,0,-40.5,g));
+    put(C+'innercorner_backsplash',9,-41,0,-41,g);
+    if(i%2==0)put('extractorhood',9,9+(i?0:-36),0,-42,g);
+    put('kitchencabinet',9,i%2?27:36,4,-43,g);put('kitchencabinet_half',9,i%2?9:18,4,-43,g);
+    if(ROOF>50)mesh(box(100,ROOF-49,2),M('#f6e6c6','plaster'),0,(ROOF+49)/2,-50,g);
+    mesh(box(98,1.6,1.2),M('#e8a55e','wood'),0,49.5,-48.6,g);
+    bake(g).castShadow=false;
+  }
+  const r=new T.Group();scene.add(r); // glass roof: beams exactly where the shader says the light is blocked
+  for(let i=-3;i<=3;i++){mesh(box(4,1.4,110),M('#efd9ae','plaster'),i*18+9,ROOF+.7,0,r);mesh(box(110,1.2,4.8),M('#e2a15b','wood'),0,ROOF+.6,i*24+12,r);mesh(box(110,.5,.6),M('#e2a15b','wood'),0,ROOF+.3,i*24,r)}
+  bake(r).castShadow=false;
+}
+function fridge(){
+  const g=new T.Group();scene.add(g);
+  mesh(rbox(16.6,TOP-.05,16.6,4.5,20),M('#45cfa3'),0,TOP,0,g);
+  mesh(rbox(16.9,.35,16.9,4.6,20),M('#176b50'),0,TOP*.68,0,g);
+  mesh(rbox(17.1,1,17.1,4.6,20),M('#33363c','iron'),0,1,0,g);
+  const notes=[['GIVE UP','#ffd766','#15302f'],['0 DAYS WITHOUT A SPLAT','#fff8e6','#e5381f'],['BUY MORE EGGS','#fff8e6','#15302f'],['SKILL ISSUE','#ffd766','#e5381f'],['YOUR MUM DID THIS IN ONE','#fff8e6','#15302f'],['TRY SITTING DOWN','#ffd766','#15302f'],['OMELETTE FRIDAY','#fff8e6','#e5381f'],['LOL','#ffd766','#e5381f']].map(([a,b,c])=>paint(label(a,b,c,640,276),{roughness:.9}));
+  // paper that curls away from the door at the bottom
+  const sheet=new T.PlaneGeometry(6,2.6,1,8);{const q=sheet.attributes.position;for(let i=0;i<q.count;i++){const t=(1.3-q.getY(i))/2.6;q.setZ(i,.32*t*t)}sheet.computeVertexNormals()}
+  for(let i=0;i<16;i++){
+    const s=new T.Group();s.rotation.y=PI/2-i*PI/2;g.add(s);
+    const n=mesh(sheet,notes[i%8],(i%3-1)*1.2,4+i*(TOP-8)/16,8.36,s);n.rotation.z=(i%5-2)*.05;
+    mesh(cyl(.34,.38,.2,24),['#e5381f','#2d5f9a','#ffcf4a'][i%3],n.position.x,n.position.y+1.05,8.44,s).rotation.x=PI/2;
+  }
+  for(const[y0,h]of[[TOP*.45,10],[TOP*.8,6]]){const k=M('#e9edee','steel');mesh(new T.CapsuleGeometry(.36,h,6,20),k,5.4,y0,9.15,g);for(const d of[-1,1])mesh(cyl(.24,.3,1.1,16),k,5.4,y0+d*(h/2-.6),8.7,g).rotation.x=PI/2}
+  bake(g);
+}
+const wood=M('#d9954f','wood');
+function nestMesh(r){const g=new T.Group();for(let i=0;i<74;i++){const a=i*2.4,s=mesh(cyl(.035,.07,r*(1.1+(i*7%5)*.09),5),M(['#b98246','#8a5a2b','#d3a566'][i%3],'straw'),cos(a)*r*.85,.05+(i%7)*.1,sin(a)*r*.85,g);s.rotation.set(PI/2+sin(i*7)*.2,-a+sin(i*3)*.4,0,'YXZ')}mesh(cyl(r*.85,r*.7,.3),M('#c79a5b','straw'),0,-.1,0,g);bake(g);return g}
+const board_=(txt,bg,fg,w,h,x,y,z,g)=>{const s=mesh(new T.PlaneGeometry(w,h),paint(label(txt,bg,fg),{side:T.DoubleSide}),x,y,z,g);s.rotation.y=PI;return s};
+function build(p){
+  const g=new T.Group();p.g=g;scene.add(g);g.rotation.y=-p.a;if(p.t=='top')return;
+  const slab=(c,r=.3)=>mesh(rbox(p.w,p.h,p.l,r),c,0,0,0,g);
+  if(p.t=='board'){const n=p.roll?4:1;for(let i=0;i<n;i++){const q=new T.Group();q.position.z=(i-(n-1)/2)*p.l/n;g.add(q);fit('cuttingboard',p.w,p.h,p.l/n,q,null,1)}}
+  if(p.t=='plate'){if(p.spin)fit('table_round_A',p.r*2,p.h,p.r*2,g);else fit(p.shy?'plate_dirty':'plate',p.r*2,p.h,p.r*2,g,p.shy&&{c:new T.Color('#7cc4fb'),kit:1})}
+  if(p.t=='crate')fit(p.m,p.w,p.h,p.l,g);
+  if(p.t=='toast'){slab(M('#a85f28','crust'),.6);mesh(rbox(p.w*.84,.1,p.l*.84,.5),M('#f0bd74','crumb'),0,.05,0,g)}
+  if(p.t=='butter')slab(M('#ffd45a','butter'),.15);
+  if(p.t=='can')fit(['jar_A_large','jar_C_large','jar_D_large'][P.indexOf(p)%3],p.r*2,p.h,p.r*2,g);
+  if(p.t=='toaster'){mesh(rbox(p.w,p.h,p.l,.7),M('#e8ecec','steel'),0,0,0,g);for(const z of[-.45,.45])mesh(box(p.w*.7,.04,.4),M('#26262b','iron'),0,0,z,g);mesh(box(.3,.3,.7),'#e5381f',p.w/2+.15,-.6,0,g)}
+  if(p.t=='glass')slab(lit(new T.MeshStandardMaterial({color:'#dff',transparent:true,opacity:.16,roughness:.03,depthWrite:false})),.2).castShadow=false;
+  if(p.t=='nest'){g.add(nestMesh(p.r));board_('YOU WIN','#ffd766','#e5381f',3.4,1.3,0,3,p.r,g);for(const x of[-1.5,1.5])mesh(cyl(.07,.07,3.2,8),wood,x,1.5,p.r+.05,g)}
+  if(p.sign){const bad=p.sign=='NOT SAFE',good=p.sign=='SAFE',z=(p.l||p.r*2)/2-.12;board_(p.sign,bad?'#e5381f':good?'#3f9d4b':'#fff8e6',bad||good?'#fff':'#15302f',2.5,.95,0,1.75,z,g);mesh(cyl(.06,.06,1.5,8),wood,0,.7,z+.06,g)}
+  if(p.flag){mesh(cyl(.06,.06,3,8),'#fff8e6',1.4,1.5,1.1,g);board_('CHECKPOINT','#3f9d4b','#fff',2.2,.9,.3,2.5,1.1,g)}
+  bake(g);
+  if(p.t=='pan'){const m=lit(new T.MeshStandardMaterial({emissive:'#ff3300',emissiveIntensity:0}),1),q=new T.Group();g.add(q);put('pan_A',p.r*2,0,-.38,0,q,PI/2).scale.y=2;bake(q,m);p.m=m}
+  if(p.spin){p.arm=new T.Group();g.add(p.arm);const st=M('#dfe5e6','steel');for(const k of[1,-1]){mesh(cyl(.09,.09,1.6,10),st,k*.9,.45,0,p.arm).rotation.z=PI/2;for(let j=0;j<5;j++){const q=mesh(new T.TorusGeometry(.85,.04,8,36),st,k*2.5,.45,0,p.arm);q.scale.y=.45;q.rotation.x=j*PI/5}}mesh(cyl(.28,.34,.9,24),'#e5381f',0,.45,0,p.arm);bake(p.arm)}
+  if(p.roll)p.tom=[0,1].map(()=>{const q=new T.Group();g.add(q);put('food_ingredient_tomato',1.75,0,-.6,0,q,0,{c:new T.Color('#ff8a4a'),kit:1});bake(q);return q});
+}
+const prof=[];for(let i=0;i<=36;i++){const a=i/36*PI;prof.push(new T.Vector2(sin(a)*.44*(1+.16*cos(a)),.58-cos(a)*.56))}
+const egg=new T.Group(),eggB=new T.Group();egg.add(eggB);scene.add(egg);
+mesh(new T.LatheGeometry(prof,56),M('#fbdcb8','shell'),0,0,0,eggB);
+for(const k of[-1,1]){mesh(new T.SphereGeometry(.115,24,18),'#fff',k*.15,.68,.335,eggB);mesh(new T.SphereGeometry(.06,18,14),'#15302f',k*.14,.67,.435,eggB);mesh(new T.SphereGeometry(.017,8,6),'#fff',k*.14+.022,.7,.488,eggB)}
+bake(eggB);
+const brows=[-1,1].map(k=>{const b=bake(mesh(new T.CapsuleGeometry(.028,.15,4,10).rotateZ(PI/2),M('#6b3b1c','straw'),k*.16,.84,.38,eggB));b.rotation.z=k*.35;return b});
+const mouth=bake(mesh(new T.TorusGeometry(.08,.02,8,20,PI),'#8c2415',0,.42,.41,eggB));
+const feet=[-1,1].map(k=>{const f=bake(mesh(new T.SphereGeometry(.13,20,14),'#e5381f',k*.18,.06,.05,egg));f.scale.set(1,.6,1.5);return f});
+const bonnet=new T.Group();eggB.add(bonnet);bonnet.visible=false;
+{const pink=M('#f79ab6','cloth'),lace=M('#fff','cloth');mesh(new T.SphereGeometry(.47,32,20,0,7,0,1.45),pink,0,.68,-.04,bonnet).rotation.x=-.45;for(let i=0;i<13;i++){const a=i/12*PI;mesh(new T.SphereGeometry(.075,12,10),lace,cos(a)*.42,.72+sin(a)*.38,.18,bonnet)}bake(bonnet)}
+const blob=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:canvasTex(128,128,g=>{const r=g.createRadialGradient(64,64,4,64,64,62);r.addColorStop(0,'#1a0f08c0');r.addColorStop(.45,'#1a0f0880');r.addColorStop(1,'#1a0f0800');g.fillStyle=r;g.fillRect(0,0,128,128)}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));blob.rotation.x=-PI/2;scene.add(blob);
+
+/* many small things, one draw each */
+const Q=new T.Object3D();
+function many(src,n,shadow){const m=new T.InstancedMesh(src.geometry,solidMat,n);m.castShadow=!!shadow;m.receiveShadow=true;m.frustumCulled=false;Q.position.set(0,-90,0);Q.scale.setScalar(.001);Q.updateMatrix();for(let i=0;i<n;i++)m.setMatrixAt(i,Q.matrix);scene.add(m);return m}
+const splatG=new T.Group();{const s=new T.Shape();for(let i=0;i<=56;i++){const a=i/56*PI*2,r=1.12+.22*sin(a*3)+.16*sin(a*5+1);i?s.lineTo(cos(a)*r,sin(a)*r):s.moveTo(cos(a)*r,sin(a)*r)}
+ const w=mesh(new T.ExtrudeGeometry(s,{depth:.01,bevelSize:.09,bevelOffset:-.09,bevelThickness:.05,bevelSegments:4}),'#fff8ea',0,0,0,splatG);w.rotation.x=-PI/2;
+ mesh(new T.SphereGeometry(.42,28,16),'#ffa414',.1,.04,0,splatG).scale.y=.5;for(let i=0;i<6;i++)mesh(new T.ConeGeometry(.17,.12,5,1,true),M('#fbdcb8','shell'),cos(i*1.3)*(.7+i%3*.25),.1,sin(i*1.3)*(.7+i%2*.4),splatG).rotation.set(i,i*2,0)}
+const splats=many(bake(splatG),60,1);let splatN=0;
+function splatAt(x,y,z){Q.position.set(x,y+.01+(splatN%60)*.0006,z);Q.rotation.set(0,splatN*2,0);Q.scale.setScalar(1);Q.updateMatrix();splats.setMatrixAt(splatN++%60,Q.matrix);splats.instanceMatrix.needsUpdate=true}
+const conf=many(bake(mesh(box(.17,.17,.02),M('#fff','paper'))),90),puffs=many(bake(mesh(new T.SphereGeometry(.5,12,9),M('#fff3df','plaster'))),26);
+conf.p=Array.from({length:90},(_,i)=>{conf.setColorAt(i,new T.Color(['#e5381f','#ffd766','#2d7fd0','#fff'][i%4]));return{y:-99,v:[0,0,0]}});let confOn=0,puffN=0,puffOn=0;
+const party=()=>{confOn=1;for(const m of conf.p){m.x=S.x;m.y=S.y+1;m.z=S.z;m.v=[(Math.random()-.5)*12,6+Math.random()*8,(Math.random()-.5)*12]}};
+puffs.p=Array.from({length:26},()=>({t:9}));
+const puff=(n,k)=>{puffOn=1;for(let i=0;i<n;i++){const a=i/n*PI*2+puffN,q=puffs.p[puffN++%26];Object.assign(q,{t:0,x:S.x,y:S.y+.08,z:S.z,a:cos(a)*k,b:sin(a)*k,s:.16+.12*(i%3)})}};
+const realNest=nestMesh(1.1);scene.add(realNest);
+const bestSign=mesh(new T.PlaneGeometry(2.6,.8),new T.MeshBasicMaterial({map:label('YOUR BEST. LOL','#ffd766','#15302f',640,192),side:T.DoubleSide}),0,-50,0,scene);bestSign.castShadow=false;
+
+/* ---------- sound and the narrator ---------- */
+const LINES={"start":"Climb the fridge. It's only a fridge.","back":"Oh. You came back.","saved":"We saved your position. Good luck with it.","again":"Why?","bonnet":"Easy mode adds a bonnet. That's all it does.","nobonnet":"No bonnet. Very brave.","toast":"That is toast. It holds you exactly as well as toast would.","notsafe":"You read the sign, and you ignored it. Growth.","safe":"The sign said safe. It didn't say for whom.","flag":"Checkpoint saved!","butter":"Butter. Good luck stopping.","shy":"It moved. You saw it move. Nobody will believe you.","pan":"That pan is on, by the way.","whisk":"Mind the whisk.","rest":"A rest area. Take your time.","tomato":"Here comes the ketchup, before it was ketchup.","glass":"Very clean, that. You can hardly see it.","shy2":"This one goes the other way.","safe2":"This time, the sign was honest. Trust issues?","notsafe2":"It literally said, not safe.","whisk2":"Same whisk. More coffee.","toaster":"And up you pop!","nearly":"So close. Imagine falling now.","hot":"Hot pan is hot.","evict":"Rest period over.","trap":"Just kidding.","fakewin":"Congratulations! You did it!","hop1":"The nest would prefer not to.","hop2":"Once more. For content.","rate":"Lovely. We rounded it up to five.","popup":"Quick question.","restart":"Restarting on purpose still counts as a splat.","nocheck":"Sorry. No checkpoint was found.","won":"I have nothing prepared for this.","caught1":"You survived. You just get to do most of it again.","caught2":"Saved by a lower shelf. How generous. How far down.","caught3":"Still alive. Look up. That's where you were.","caught4":"Good news, you lived. Bad news, everything else.","low1":"You fell off the easy part.","low2":"That was the tutorial.","low3":"My nan got higher than that, and she's a photograph.","low4":"Bold strategy, hitting the floor.","low5":"The fridge isn't even trying yet.","low6":"Already? I'd only just sat down.","low7":"Some people warm up first.","mid1":"And back to the bottom you go.","mid2":"You had it. And then you were you.","mid3":"Scrambled.","mid4":"Gravity remains undefeated.","mid5":"I'd say good try, but I watched it.","mid6":"That jump was optional, technically.","mid7":"Have you considered a different hobby? Sitting, perhaps?","mid8":"I blinked. What happened? Never mind, I can see it.","mid9":"No, no, that was definitely the controls.","mid10":"Interesting. Wrong, but interesting.","high1":"Oh no. All that progress. Anyway.","high2":"You were so close that it's honestly funnier.","high3":"I'm going to remember that one fondly.","high4":"Take a breath. Then do every single jump again.","high5":"That one hurt me too. No it didn't.","high6":"Please don't throw anything. It's only an egg.","high7":"Would you like a moment? You're not getting one.","same1":"That one again. At this point, it's a relationship.","same2":"Same place. Same egg. Same result.","same3":"You know it does that, right?","near1":"So close. I measured it. It's on the screen.","near2":"Missed it by a crumb.","best1":"New personal best. Try not to ruin it.","best2":"Your best yet. No pressure.","quick":"That was quick.","idle1":"Take your time. The fridge isn't going anywhere.","idle2":"If you never jump, you can't fall. Clever.","idle3":"Are you thinking? It's hard to tell from here.","ten":"Ten splats. We're going to need more eggs.","twentyfive":"Twenty five splats. That's two dozen eggs, and a spare.","fifty":"Fifty splats. I've started naming them.","hundred":"One hundred splats. I'm not even angry. I'm impressed."};
+let ac,bus,room_,noise,muted=false;
+function wake(){
+  try{
+    if(!ac){
+      ac=new(self.AudioContext||self.webkitAudioContext)();bus=ac.createGain();bus.gain.value=muted?0:1;const lim=ac.createDynamicsCompressor();lim.threshold.value=-10;lim.ratio.value=6;bus.connect(lim).connect(ac.destination);
+      noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+      // a short tiled-kitchen echo
+      const ir=ac.createBuffer(2,ac.sampleRate*.5|0,ac.sampleRate);for(let c=0;c<2;c++){const e=ir.getChannelData(c);for(let i=0;i<e.length;i++)e[i]=(Math.random()*2-1)*(1-i/e.length)**5}
+      room_=ac.createConvolver();room_.buffer=ir;const w=ac.createGain();w.gain.value=.16;room_.connect(w).connect(bus);
+    }
+    ac.resume();
+  }catch{}
+}
+const out=(n,v,t,len)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+len);n.connect(g);g.connect(bus);g.connect(room_);n.start(t);n.stop(t+len+.02)};
+const tone=(f,to,len,type='sine',v=.09,at=0)=>{if(muted||!ac)return;const o=ac.createOscillator(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(max(20,to),t+len);out(o,v,t,len)};
+const swish=(f,to,q,len,v,at=0)=>{if(muted||!ac)return;const s=ac.createBufferSource(),b=ac.createBiquadFilter(),t=ac.currentTime+at;s.buffer=noise;s.loop=true;b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(to,t+len);const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(b).connect(g);g.connect(bus);g.connect(room_);s.start(t,Math.random()*.5);s.stop(t+len)};
+// what an egg sounds like on each surface
+const knock=t=>{const r=.94+Math.random()*.12;
+  if(t=='plate'||t=='glass'){tone(1850*r,1840*r,.3,'sine',.05);tone(2930*r,2920*r,.18,'sine',.03);swish(3200,2400,1,.04,.12)}
+  else if(t=='can'||t=='pan'||t=='toaster'){tone(620*r,600*r,.35,'sine',.07);tone(1490*r,1470*r,.22,'sine',.04);swish(2200,1500,1,.05,.12)}
+  else if(t=='toast'||t=='nest'){swish(2600,900,.8,.13,.25);swish(3400,1800,1.5,.05,.18,.05)}
+  else if(t=='butter')swish(500,180,1.2,.16,.5);
+  else{tone(330*r,170*r,.09,'sine',.2);swish(1300,600,1,.05,.2)}};
+const chime=(...f)=>f.forEach((n,i)=>{tone(n,n,.7,'sine',.09,i*.12);tone(n*3,n*3,.3,'sine',.018,i*.12)});
+const trombone=()=>[233,220,207,196].forEach((f,i)=>{if(muted||!ac)return;const o=ac.createOscillator(),b=ac.createBiquadFilter(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain(),t=ac.currentTime+.2+i*.27,n=i==3?.9:.24;
+  o.type='sawtooth';o.frequency.setValueAtTime(f*.97,t);o.frequency.linearRampToValueAtTime(f,t+.05);if(i==3)o.frequency.linearRampToValueAtTime(f*.86,t+n);l.frequency.value=5.5;lg.gain.value=i==3?5:0;l.connect(lg).connect(o.frequency);b.type='lowpass';b.Q.value=2;b.frequency.setValueAtTime(300,t);b.frequency.linearRampToValueAtTime(1100,t+.07);b.frequency.linearRampToValueAtTime(420,t+n);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.1,t+.03);g.gain.setValueAtTime(.1,t+n*.7);g.gain.linearRampToValueAtTime(.0001,t+n);o.connect(b).connect(g);g.connect(bus);g.connect(room_);o.start(t);l.start(t);o.stop(t+n);l.stop(t+n)});
+const tape=fetch('voice.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>({})); // every line, recorded, in one file
+const clip=async k=>{const t=(await tape)[k];return t?Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer:null};
+let sayT,talk=0,voice;
+function hush(){if(voice){const{s,g}=voice;voice=null;try{g.gain.setTargetAtTime(0,ac.currentTime,.02);s.stop(ac.currentTime+.12)}catch{}}}
+async function say(k){
+  const text=LINES[k],id=++talk;if(!text)return;
+  const show=t=>{clearTimeout(sayT);sayT=setTimeout(()=>$('say').classList.remove('on'),t)};
+  $('say').textContent=text;$('say').classList.add('on');show(3400);hush();
+  if(!ac||muted)return;
+  const b=await clip(k);if(!b||id!=talk)return; // no recording: the subtitle still lands
+  try{const a=await ac.decodeAudioData(b);if(id!=talk||muted)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=a;g.gain.value=1.5;s.connect(g);g.connect(bus);g.connect(room_);s.start();voice={s,g};show(a.duration*1000+700)}catch{}
+}
+// every line in a set is heard once before any repeats
+const bags={};
+const pick=(k,n)=>{let b=bags[k]??=[];if(!b.length){b.push(...Array.from({length:n},(_,i)=>i+1).sort(()=>Math.random()-.5));if(n>1&&b[b.length-1]==b.was)b.reverse()}return k+(b.was=b.pop())};
+let fallFrom=0;
+const store=(()=>{try{return JSON.parse(localStorage.eggfridge||'{}')}catch{return{}}})();
+S.best=+store.best||0;S.splats=+store.splats||0;
+// the save only ever keeps where you ended up, good or bad: closing the tab will not undo a fall
+let demo=null;
+const keep=()=>{if(demo)return;const i=P.indexOf(S.on);try{localStorage.eggfridge=JSON.stringify({best:S.best,splats:S.splats,run:S.run,at:S.mode=='play'&&i>=0&&!S.on.trap&&S.on.t!='top'?i:0,falls})}catch{}};
+const falls=Array.isArray(store.falls)?store.falls.map(Number).filter(isFinite).slice(-40):[];S.run=+store.run||0;
+const marks=()=>$('marks').innerHTML=falls.map(f=>`<u style="bottom:${clamp(f/TOP*100,0,100)}%"></u>`).join('');
+let squash=0,squashV=0,shake=0,rateN=0,flagged=false,lastSpot=-1,bestSaid=0;const seen=new Set(),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ev=(k,p)=>{
+  if(k=='back'){C.set=0;bestSaid=0}
+  if(k=='jump')tone(210,430,.13,'sine',.1),swish(500,1400,1.2,.14,.12),squashV=-5,puff(4,1.2);
+  if(k=='bonk')tone(190,60,.2,'sine',.3),swish(900,300,.8,.12,.4),shake=.3;
+  if(k=='boing')[0,1,2].forEach(i=>tone(160*(1+i*.5),900*(1+i*.3),.4,'sine',.12/(i+1),i*.02)),squashV=-9;
+  if(k=='hop'){tone(700,1300,.2,'sine',.12);say('hop'+S.hops)}
+  if(k=='dodge')swish(400,2600,2,.22,.35);
+  if(k=='hot'){swish(5000,2500,.6,.5,.2);say(p.t=='pan'?'hot':'evict')}
+  if(k=='trap')say('trap'),tone(330,55,.8,'triangle',.16);
+  if(k=='fakewin'){say('fakewin');party();chime(523,659,784,1046)}
+  if(k=='land'){
+    squashV=min(9,2.5+S.fell*.35);knock(p.t);puff(7,1.5+S.fell*.05);if(P.includes(p)){fallFrom=p.y;S.spot=P.indexOf(p);keep()}
+    if(p.flag)flagged=true,chime(784,1046);
+    if(p.say&&!seen.has(p)){seen.add(p);say(p.say)}
+    else if(!p.rate&&S.y>9&&S.y>S.was+.5&&!bestSaid){bestSaid=1;say(pick('best',2))}
+    if(p.rate&&rateN++%3==0)popup();
+  }
+  if(k=='caught')say(pick('caught',4));
+  if(k=='splat'){
+    falls.push(S.lost);if(falls.length>40)falls.shift();marks();
+    $('loss').textContent=`Lost ${S.lost*10|0} cm.${S.miss?` Missed by ${(S.miss*10).toFixed(1)} cm.`:''}`;$('splat').hidden=false;setTimeout(()=>$('splat').hidden=true,1600);setTimeout(()=>S.mode=='splat'&&$('wipe').classList.add('on'),1400);
+    shake=.5;swish(700,160,.7,.22,.9);swish(2600,900,1,.09,.5,.02);tone(130,45,.2,'sine',.35);trombone();splatAt(S.x,S.y,S.z);puff(8,2.6);keep();
+    const n=S.splats,same=S.spot===lastSpot;lastSpot=S.spot;S.was=S.best;
+    say(flagged?'nocheck':n==10?'ten':n==25?'twentyfive':n==50?'fifty':n==100?'hundred':S.miss&&S.miss<.25?pick('near',2):same&&n%2?pick('same',3):S.run-S.life<7?'quick':fallFrom>TOP*.62?pick('high',7):fallFrom>8?pick('mid',10):pick('low',7));flagged=false;
+  }
+  if(k=='won'){party();keep();chime(523,659,784,1046,1318);say('won');
+    $('bill').innerHTML=[['Time wasted',clock(S.run)],['Eggs broken',S.splats],['Cartons',Math.ceil(S.splats/12)],['Nests moved',2],['Dignity','Out of stock']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');$('wh').innerHTML=demo?'See?<br>It can be done.':'Fine.<br>You won.';$('wt').textContent=demo?'A bot did this. It has no thumbs.':'No refunds. You cannot put this on a CV.';$('copy').hidden=!!demo;$('again').textContent=demo?'My turn':'Do it again';
+    setTimeout(()=>S.mode=='won'&&($('won').hidden=false),1400)}
+};
+S.was=S.best;S.fell=0;
+const clock=s=>(s/60|0)+':'+String(s%60|0).padStart(2,'0');
+let shutN=0,popT;
+function popup(){$('rate').hidden=false;say('popup');shutN=0;$('shut').style.transform='';clearTimeout(popT);popT=setTimeout(()=>$('rate').hidden=true,4500)}
+$('stars').innerHTML=[1,2,3,4,5].map(i=>`<button class="alt" aria-label="${i} star${i>1?"s":""}"><svg viewBox="0 0 24 24" fill="#fff7e4" stroke="#16302a" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.7L12 17.4l-5.9 3.4 1.3-6.7L2.500 9.5l6.600-.8z"/></svg></button>`).join('');
+$('stars').onclick=e=>{if(e.target.closest('button')){$('rate').hidden=true;say('rate')}};
+$('shut').onclick=()=>{if(shutN++<2)$('shut').style.transform=shutN==1?'translate(-200px,90px)':'translate(-40px,110px)';else $('rate').hidden=true};
+
+/* ---------- controls ---------- */
+const keys=new Set();let sx=0,sy=0,look=0,pitch=0,yaw=PI/2;const C={x:0,y:0,z:0,yaw:PI/2,fov:58,lift:4.4,v:{},set:0,in:0};let drag=null;
+const map={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d',KeyW:'w',KeyS:'s',KeyA:'a',KeyD:'d',Space:'j'};
+addEventListener('keydown',e=>{
+  if(demo){if(e.code=='Escape')unwatch();return}
+  if(S.mode=='menu'||S.mode=='won')return;
+  if(map[e.code]){keys.add(map[e.code]);e.preventDefault()}
+  if(e.code=='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&S.mode=='play'){S.splats++;keep();reset();say('restart')}
+});
+addEventListener('keyup',e=>keys.delete(map[e.code]));
+addEventListener('blur',()=>{keys.clear();letGo()});
+const touch=matchMedia('(pointer:coarse)').matches;
+if(touch){document.body.classList.add('touch');$('keys').textContent='Press anywhere on the left to steer. Tap on the right, or with a second finger, to jump.'}
+// the stick appears under whatever presses the kitchen and trails along behind it; the jump button lands wherever you tap
+const st=$('stick'),REACH=52,view=gl.domElement;let hold=null,jumpT;
+const at=(e,x,y)=>{e.style.left=x+'px';e.style.top=y+'px'};
+function letGo(){hold=drag=null;sx=sy=0;st.classList.remove('on');st.firstElementChild.style.transform=''}
+function steer(e){
+  let dx=e.clientX-hold.x,dy=e.clientY-hold.y,d=hypot(dx,dy);hold.far=max(hold.far,d);
+  if(d>REACH){const k=1-REACH/d;hold.x+=dx*k;hold.y+=dy*k;dx-=dx*k;dy-=dy*k;d=REACH}
+  const live=d>8;sx=live?dx/REACH:0;sy=live?dy/REACH:0;at(st,hold.x,hold.y);st.firstElementChild.style.transform=`translate(${dx*.77}px,${dy*.77}px)`;
+}
+function hopAt(e){
+  S.buf=.12;at($('jump'),clamp(e.clientX,60,innerWidth-60),clamp(e.clientY,60,innerHeight-64));
+  $('jump').classList.add('on');clearTimeout(jumpT);jumpT=setTimeout(()=>$('jump').classList.remove('on'),260);
+}
+const playing=()=>S.mode=='play'||S.mode=='splat';
+view.onpointerdown=e=>{
+  if(!playing()||e.button)return;
+  if(demo){drag=[e.clientX,e.clientY,e.pointerId];return}
+  try{view.setPointerCapture(e.pointerId)}catch{}
+  if(hold||e.pointerType=='touch'&&e.clientX>innerWidth*.6){hopAt(e);drag=[e.clientX,e.clientY,e.pointerId];return} // keep dragging the jump finger to look around
+  hold={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,far:0};st.classList.add('on');steer(e);
+};
+// a second mouse button never fires pointerdown while the first is held, so the right button is read here
+view.onmousedown=e=>{if(e.button==2&&playing()&&!demo){hopAt(e);if(!hold)drag=[e.clientX,e.clientY,1]}};
+view.oncontextmenu=e=>e.preventDefault();
+view.addEventListener('wheel',e=>{e.preventDefault();look+=e.deltaX*.004;pitch=clamp(pitch+e.deltaY*.01,-3,6)},{passive:false});
+addEventListener('pointermove',e=>{
+  if(hold&&e.pointerId==hold.id)return steer(e);
+  if(!drag||e.pointerId!=drag[2])return;look+=(e.clientX-drag[0])*.006;pitch=clamp(pitch+(e.clientY-drag[1])*.02,-3,6);drag=[e.clientX,e.clientY,e.pointerId]});
+for(const k of['pointerup','pointercancel'])addEventListener(k,e=>{
+  if(drag&&e.pointerId==drag[2])drag=null;
+  if(!hold||e.pointerId!=hold.id)return;
+  const click=k=='pointerup'&&e.pointerType!='touch'&&hold.far<8&&e.timeStamp-hold.t<250;letGo();if(click)hopAt(e);
+});
+addEventListener('resize',()=>{letGo();for(const e of[st,$('jump')])e.style.left=e.style.top=''});
+$('snd').onclick=e=>{muted=!muted;$('wave').setAttribute('d',muted?'M17 9.500l5 5M22 9.500l-5 5':'M16.5 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12');$('snd').ariaLabel=muted?'Unmute':'Mute';if(bus)bus.gain.setTargetAtTime(muted?0:1,ac.currentTime,.02);$('snd').blur()};
+$('easy').onclick=e=>{bonnet.visible=!bonnet.visible;e.target.textContent='Easy mode: '+(bonnet.visible?'on':'off');e.target.ariaPressed=bonnet.visible;wake();say(bonnet.visible?'bonnet':'nobonnet')};
+function start(){wake();
+  $('menu').hidden=$('won').hidden=true;for(const i of['hud','rail','stick','jump'])$(i).hidden=false;document.activeElement?.blur();keys.clear();reset();marks();railH=$('rail').clientHeight;}
+function resume(i){const p=P[i];if(!p||p.fake)return;Object.assign(S,{x:p.x,y:p.y,z:p.z,on:p,peak:p.y,ox:p.x,oy:p.y,oz:p.z});C.set=0;C.in=1}
+// plays the climb with the same three inputs a person has, one decision per physics step; also drives test/play.js
+function pilot(){
+  const path=P.filter(q=>!q.fake),me={k:0,path};let hop=null;
+  me.think=()=>{
+    In.jump=false;if(S.mode!='play'){me.k=0;hop=null;In.x=In.z=0;return}
+    if(S.on){const i=path.indexOf(S.on);if(i>=0)me.k=i}
+    if(S.vy>20&&path[me.k+1]?.t=='toaster')me.k++;
+    const c=path[me.k],n=path[me.k+1];let tx,tz;
+    if(!n){tx=S.nx;tz=S.nz}
+    else{ // aim at where the next step will be on landing
+      const vy=S.on?JUMP:S.vy,y0=S.on?S.on.y:S.y,t=max(0,(vy+Math.sqrt(max(0,vy*vy+2*G*(y0-n.y0))))/G),rr=(n.R??R)+(n.o||0)+(n.shy||0)+(n.sway?sin((S.time+t)*2)*n.sway:0);
+      tx=n.ca*rr;tz=n.sa*rr;if(n.t=='top'){tx=c.ca*6;tz=c.sa*6}
+      if(S.on){
+        const[u,v]=local(c,S.x,S.z);
+        if(c.roll&&u<5){const q=min(5.6,u+2);tx=c.x-c.sa*q;tz=c.z+c.ca*q}
+        const D=hypot(tx-S.x,tz-S.z)||1,[u2,v2]=local(c,S.x+(tx-S.x)/D*.55,S.z+(tz-S.z)/D*.55),edge=!inside(c,u2,v2,0);
+        if(edge)In.jump=true;
+        else{
+          if(c.spin){const a=(S.time+.13)*c.spin;if(abs((S.x-c.x)*sin(a)-(S.z-c.z)*cos(a))<1.1){In.jump=true;hop=[S.x,S.z]}}
+          if(c.roll)for(const i of[0,1]){const e=tomatoAt(i)-u;if(e>0&&e<2.4){In.jump=true;hop=[S.x,S.z]}}
+        }
+        if(n.bob&&edge&&n.y>c.y+2)In.jump=false,tx=c.x,tz=c.z;
+        if(!In.jump)hop=null;
+      }else if(hop)[tx,tz]=hop;
+    }
+    const D=hypot(tx-S.x,tz-S.z),k=min(1,D/.6)/(D||1);In.x=(tx-S.x)*k;In.z=(tz-S.z)*k;if(S.held)In.jump=false;
+  };
+  return me;
+}
+// the bot's run never touches the player's own save, score or position
+const TAKE=7.3; // kitchen clock at the start, picked with test/take.js: wins every time
+function watch(){
+  demo={...pilot(),mine:{best:S.best,splats:S.splats,run:S.run,falls:[...falls]}};document.body.classList.add('demo');
+  Object.assign(S,{best:0,splats:0,run:0,time:TAKE,held:false});falls.length=0;P.forEach(p=>p.fall0=0);start();S.was=TOP*2;acc=0;say('start');
+}
+function unwatch(){
+  const m=demo.mine;hush();reset();P.forEach(p=>p.fall0=0);In.x=In.z=0;In.jump=false;demo=null;document.body.classList.remove('demo');
+  Object.assign(S,{best:m.best,splats:m.splats,run:m.run,was:m.best,mode:'menu'});falls.length=0;falls.push(...m.falls);marks();seen.clear();rateN=0;flagged=false;look=pitch=0;
+  for(const i of['hud','rail','stick','jump','won','rate','splat'])$(i).hidden=true;$('say').classList.remove('on');$('menu').hidden=false;$('watch').focus();
+}
+$('watch').onclick=watch;$('stop').onclick=unwatch;
+$('go').onclick=()=>{start();resume(store.at|0);say(store.at?'saved':S.splats?'back':'start')};
+$('again').onclick=()=>{if(demo)return unwatch();S.run=0;S.splats=0;falls.length=0;P.forEach(p=>p.fall0=0);start();say('again')};
+$('copy').onclick=async e=>{const s=`I beat Egg vs fridge in ${clock(S.run)} with ${S.splats} splats. I am fine.`;try{await navigator.clipboard.writeText(s);e.target.textContent='Copied'}catch{$('wt').textContent=s}};
+
+/* ---------- frame ---------- */
+const V=new T.Vector3(),aim=new T.Vector3(),from=new T.Vector3(),fromAim=new T.Vector3();let face=0,walk=0,lean=0,px=1,railH=0;
+const E={x:0,y:0,z:0};
+// a spring that never overshoots: o[k] follows `to`, arriving in about t seconds
+const damp=(o,k,to,t,dt)=>{const w=2/t,x=w*dt,e=1/(1+x+.48*x*x+.235*x*x*x),d=o[k]-to,v=o.v[k]||0,q=(v+w*d)*dt;o.v[k]=(v-w*q)*e;o[k]=to+(d+q)*e};
+const shown={};const show=(i,v)=>{if(shown[i]!==v)$(i).textContent=shown[i]=v};
+const slide=(i,v)=>{v=v.toFixed(1);if(shown[i+'y']!==v){shown[i+'y']=v;$(i).style.transform=`translateY(${v}px)`}};
+function draw(dt,al){
+  const t=S.time-H+H*al,play=S.mode=='play';
+  for(const p of P){
+    p.g.position.set(p.px+(p.x-p.px)*al,p.py+(p.y-p.py)*al,p.pz+(p.z-p.pz)*al);p.g.visible=!(p.drop>40);
+    if(p.t=='toast')p.g.rotation.z=p.fall&&!p.gone?sin(t*60)*.04:p.drop*.05;
+    if(p.t=='pan')p.m.emissiveIntensity=clamp((p.heat||0)/p.hot,0,1)*1.6;
+    if(p.arm)p.arm.rotation.y=-t*p.spin+p.a;
+    if(p.tom)p.tom.forEach((q,i)=>{const u=tomatoAt(i,t);q.position.set(0,.6,u);q.rotation.x=-t*7;q.scale.setScalar(clamp((5.8-abs(u))*3,.01,1))});
+  }
+  realNest.position.lerp(V.set(S.nx,TOP+.1,S.nz),1-exp(-dt*7));
+  const bp=S.best>3&&P.findLast(p=>p.y0<=S.best+1.1&&!p.fake&&p.t!='top');
+  if(bp){bestSign.position.set(p_(bp.ca),bp.y0+1.4,p_(bp.sa));bestSign.rotation.y=-bp.a+PI}
+  const menu=S.mode=='menu',dead=S.mode=='splat';
+  // the egg is drawn between the last two physics steps, and small step-ups are eased instead of snapped
+  S.snap=(S.snap||0)*exp(-dt*20);
+  E.x=(S.ox??S.x)+(S.x-(S.ox??S.x))*al;E.y=(S.oy??S.y)+(S.y-(S.oy??S.y))*al-S.snap;E.z=(S.oz??S.z)+(S.z-(S.oz??S.z))*al;
+  egg.visible=!dead;egg.position.set(E.x,E.y,E.z);
+  const sp=hypot(S.vx,S.vz);
+  let turn=0;if(sp>.6&&!menu){const f=atan2(S.vx,S.vz);turn=(f-face+PI*3)%(PI*2)-PI;face+=turn*(1-exp(-dt*13))}
+  if(menu)face=PI/2-.2+sin(t*.8)*.3;
+  lean+=(clamp(turn,-1,1)*min(1,sp/6)*-.35-lean)*(1-exp(-dt*9));
+  egg.rotation.y=face;walk+=sp*dt*2.4;
+  for(let k=0;k<2;k++){squashV+=(-420*squash-19*squashV)*dt/2;squash+=squashV*dt/2} // jelly spring for landings
+  const sq=clamp(squash+(menu?sin(t*2.2)*.03:0),-.4,.6);
+  eggB.scale.set(1+sq*.4,1-sq*.6,1+sq*.4);
+  const ground=S.on||menu,go=min(1,sp/3);
+  eggB.rotation.z+=((ground?sin(walk)*.1*go:0)+lean-eggB.rotation.z)*(1-exp(-dt*22));eggB.rotation.x+=((ground?.13*min(1,sp/7):clamp(S.vy*-.02,-.3,.9))-eggB.rotation.x)*(1-exp(-dt*14));
+  const scared=S.vy<-14;mouth.scale.y=scared?-2:1;brows.forEach((b,i)=>b.rotation.z+=((i?1:-1)*(scared?-.5:.35)-b.rotation.z)*(1-exp(-dt*16)));
+  feet.forEach((f,i)=>{const k=sin(walk+i*PI);f.position.z=.05+(ground?k*.22*go:0);f.position.y=.06+max(0,ground?k*.1*go:.05)});
+  let gy=0;for(const p of P)if(solid(p)&&p.y<=S.y+.1&&p.y>gy){loc(p,S.x,S.z);if(inside(p,U,W,0))gy=p.y}
+  const up=max(0,E.y-gy);blob.visible=!dead;blob.position.set(E.x,gy+.03,E.z);blob.scale.setScalar(clamp(1.05-up*.05,.5,1.05));blob.material.opacity=clamp(1-up*.05,.45,1);
+  if(confOn){confOn=0;conf.p.forEach((m,i)=>{if(m.y<-20)return;confOn=1;m.v[1]-=14*dt;m.v[0]*=1-dt;m.v[2]*=1-dt;m.v[1]=max(m.v[1],-7);m.x+=m.v[0]*dt;m.y+=m.v[1]*dt;m.z+=m.v[2]*dt;Q.position.set(m.x,m.y,m.z);Q.rotation.set(t*9+i,t*6+i*2,0);Q.scale.setScalar(1);Q.updateMatrix();conf.setMatrixAt(i,Q.matrix)});conf.instanceMatrix.needsUpdate=true}
+  if(puffOn){puffOn=0;puffs.p.forEach((m,i)=>{if(m.t>1)return;m.t+=dt*2.6;if(m.t<1)puffOn=1;const k=1-(1-m.t)**2;Q.position.set(m.x+m.a*k*.5,m.y+k*.12,m.z+m.b*k*.5);Q.rotation.set(0,0,0);Q.scale.setScalar(max(.001,m.s*(m.t<.25?m.t*4:1-(m.t-.25)/.75)));Q.updateMatrix();puffs.setMatrixAt(i,Q.matrix)});puffs.instanceMatrix.needsUpdate=true}
+  // camera: orbits a point that glides after the egg, looks a little ahead, and ignores most of each hop
+  const rad=hypot(E.x,E.z),a=atan2(E.z,E.x);
+  if(S.on)C.base=S.y;C.base=min(C.base??S.y,E.y);
+  const wantY=E.y>C.base?C.base+(E.y-C.base)*.4:E.y,lead=play?.16:0;
+  let want=yaw;if(rad>9.2){want=yaw+((a+PI/2+.12-yaw+PI*5)%(PI*2)-PI)}
+  if(!C.set){C.set=1;C.v={};C.x=E.x;C.y=E.y;C.z=E.z;C.base=E.y;if(rad>9.2)yaw=want;C.yaw=yaw;$('wipe').classList.remove('on')}
+  C.yaw=yaw;damp(C,'yaw',want,.42,dt);yaw=C.yaw;
+  damp(C,'x',E.x+S.vx*lead,.2,dt);damp(C,'z',E.z+S.vz*lead,.2,dt);damp(C,'y',wantY,S.vy<-16?.1:.26,dt);damp(C,'lift',4.4+pitch,.12,dt);
+  damp(C,'fov',58+(calm?0:clamp(-S.vy-15,0,24)*.6),.3,dt);if(abs(cam.fov-C.fov)>.02){cam.fov=C.fov;cam.updateProjectionMatrix()}
+  if(!drag&&sp>1)look*=exp(-dt*.9);
+  const w=yaw+look,fx=cos(w),fz=sin(w),far=innerHeight>innerWidth?10:8.4;
+  V.set(C.x-fx*far,max(.8,C.y+C.lift),C.z-fz*far);aim.set(C.x+fx*2,C.y+.9,C.z+fz*2);
+  {const r=hypot(V.x,V.z);if(r<11&&V.y<TOP+1){V.x*=11/r;V.z*=11/r}}
+  const tall=innerWidth<=700,mx=tall?22:20.5,my=tall?3.2:2.6,mz=2.4+sin(t*.3)*.5;
+  if(menu){C.in=0;V.set(mx,my,mz);aim.set(13,tall?-1.9:2,tall?0:2.5);from.copy(V);fromAim.copy(aim)}
+  else if(C.in<1){C.in=calm?1:min(1,C.in+dt/1.1);const k=C.in*C.in*(3-2*C.in);V.lerpVectors(from,V,k);aim.lerpVectors(fromAim,aim,k)} // sweep from the menu into the game
+  cam.position.copy(V);shake=max(0,shake-dt);if(shake&&!calm){const k=shake*shake*.7;cam.position.x+=sin(t*61)*k;cam.position.y+=cos(t*53)*k}
+  cam.lookAt(aim);
+  aimSun(E.x+fx*5,E.y+1,E.z+fz*5);
+  gl.render(scene,cam);
+  if(!menu){const h=clamp(E.y/TOP,0,1),b=clamp(S.best/TOP,0,1);show('h',max(0,E.y*10|0)+' cm');slide('h',-h*railH);slide('bst',-b*railH);const f=h.toFixed(3);if(shown.fill!==f){shown.fill=f;$('fill').style.transform=`scaleY(${f})`}const hide=b-h<.05;if(shown.hide!==hide)$('bst').hidden=shown.hide=hide;show('n',''+S.splats);show('t',clock(S.run))}
+}
+const exp=Math.exp,p_=v=>v*17.2;
+const H=1/120;let prev=0,acc=0,auto=true,avg=1/60,slow=0,count=0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const raw=(now-prev)/1000||0;prev=now;
+  // browser timestamps jitter by a few ms: follow the steady rate unless a frame was really late
+  const real=min(.05,raw);avg+=(clamp(real,.004,.05)-avg)*.08;const dt=abs(real-avg)<.004?avg:real;
+  if(auto){
+    const f=(keys.has('w')-keys.has('s'))-sy,r=(keys.has('d')-keys.has('a'))+sx,l=max(1,hypot(f,r)),w=yaw+look;
+    In.x=(cos(w)*f-sin(w)*r)/l;In.z=(sin(w)*f+cos(w)*r)/l;In.jump=keys.has('j');
+    if(demo){In.x=In.z=0;In.jump=false}
+    for(acc+=dt;acc>=H;acc-=H){demo?.think();step(H)}
+    if(S.mode=='play'&&!demo){if(f||r||In.jump||!S.on||S.on.hot)S.idle=0;else if((S.idle+=dt)>16){S.idle=-30;say(pick('idle',3))}}
+  }
+  draw(dt,auto?acc/H:1);
+  // if frames run late for a while, draw fewer pixels before anyone notices a stutter
+  if(!document.hidden&&raw<.5){slow+=raw;if(++count==50){const ms=slow/count*1000;count=slow=0;if(ms>21&&px>.55){px=max(.55,px*(ms>34?.7:.85));if(px<.8)beams.value=0;size()}}}else count=slow=0;
+}
+const touchy=matchMedia('(pointer:coarse)').matches;
+const size=()=>{gl.setPixelRatio(min(devicePixelRatio,touchy?1.75:2)*px);gl.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();railH=$('rail').clientHeight};addEventListener('resize',size);size();
+self.game={S,P,In,step,reset,start,local,tomatoAt,TOP,pilot,manual:()=>auto=false}; // for the playtest bot
+const boot=d=>{
+  room();fridge();P.forEach(build);S.x=P[0].x;S.y=P[0].y;S.z=P[0].z;S.on=P[0];
+  gl.compile(scene,cam);scene.traverse(o=>o.material?.map&&gl.initTexture(o.material.map)); // no hitches the first time something comes into view
+  $('go').disabled=$('watch').disabled=false;$('go').textContent=store.at?'Keep climbing':'Start climbing';
+  if(d?.s){start();Object.assign(S,d.s,{ox:d.s.x,oy:d.s.y,oz:d.s.z});S.on=null;S.peak=S.y} // a new version must not cost anyone their climb
+  requestAnimationFrame(frame);
+};
+const hot=self.claude?.hot;
+hot?.snapshot?.(()=>S.mode=='play'&&!demo?{s:{x:S.x,y:S.y,z:S.z,run:S.run,splats:S.splats}}:{});
+const go=()=>hot?.ready?hot.ready(boot):boot(hot?.data);
+// signs are painted once, so wait briefly for the lettering
+const type=Promise.race([document.fonts.load('40px "Titan One"').catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
+(async()=>{
+  try{
+    const art=Promise.all(['surface','relief'].map(stack));art.catch(()=>{});
+    const res=await fetch('models.json');if(!res.ok)throw 0;
+    const rd=res.body.getReader(),parts=[];let n=0;
+    for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;$('go').textContent=`Loading ${n>>10} KB`}
+    $('go').textContent='Laying the tiles';[surf.value,relief.value]=await art;unpack(JSON.parse(await new Blob(parts).text()));
+  }catch{$('load').textContent='The kitchen did not load. Reload the page, and yes, this counts as a splat.';$('go').textContent='Broken';return}
+  await type;go();
+})();
+}
+</script>
+</body>
+</html>

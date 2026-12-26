@@ -1,0 +1,7 @@
+// every line decodes, and the first one is audible through the game's own mixer
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});const p=await b.newPage();await p.goto('http://localhost:8123/vendor/three-LICENSE.txt');
+const src=require('fs').readFileSync(__dirname+'/../index.html','utf8'),a=src.indexOf('/* ---------- sound and'),z=src.indexOf('let fallFrom');
+console.log(await p.evaluate(async code=>{document.body.innerHTML='<div id=say></div>';const f=new Function('return(async()=>{const $=i=>document.getElementById(i),{max}=Math;'+code+`
+wake();let bad=[],sec=0;for(const k in LINES){try{const a=await ac.decodeAudioData((await clip(k)).slice(0));sec+=a.duration;if(a.duration<.4)bad.push(k)}catch(e){bad.push(k+e)}}
+const an=ac.createAnalyser();bus.connect(an);const d=new Float32Array(2048);const pk=async ms=>{let m=0;for(const e=performance.now()+ms;performance.now()<e;){an.getFloatTimeDomainData(d);for(const v of d)m=max(m,Math.abs(v));await new Promise(r=>setTimeout(r,15))}return +m.toFixed(2)};
+const lv={};say('start');lv.voice=await pk(2000);hush();await pk(300);for(const s of['board','plate','can','toast','butter']){knock(s);lv[s]=await pk(350)}trombone();lv.trombone=await pk(1800);return{lines:Object.keys(LINES).length,bad,sec:sec|0,state:ac.state,peaks:lv}})()`);return f()},src.slice(a,z)));await b.close()})();
