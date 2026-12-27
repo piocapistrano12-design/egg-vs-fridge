@@ -1,0 +1,9 @@
+{
+  "name": "Egg vs fridge",
+  "short_name": "Egg vs fridge",
+  "start_url": ".",
+  "display": "fullscreen",
+  "background_color": "#f3d9ae",
+  "theme_color": "#f3d9ae",
+  "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]
+}

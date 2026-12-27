@@ -2,6 +2,7 @@
 const {chromium}=require('playwright');(async()=>{
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const p=await b.newPage({viewport:{width:1000,height:640}});p.on('pageerror',e=>console.log('PAGEERROR',e.message));p.on('console',m=>m.type()!='log'&&console.log(m.text().slice(0,1500)));
+await p.addInitScript(`localStorage.eggfridge=JSON.stringify({v:2,cups:{win:1},hat:+'${process.env.HAT||0}',life:99,set:{pic:'high',music:0}})`);
 await p.goto('http://localhost:8123/index.html');await p.waitForFunction(()=>!document.getElementById('go').disabled,{timeout:60000});
 await p.waitForTimeout(3000);
 for(const a of process.argv.slice(2)){const[n,i]=a.split(':');

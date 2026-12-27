@@ -34,7 +34,7 @@ ok('second SAFE plate is honest',(await sim(q,24,2)).on=='plate');
 ok('toast crumbles',(await sim(q,17,3)).on!='toast');await q.evaluate(()=>{const g=game;g.reset();Object.assign(g.S,{x:0,y:20,z:22,on:null,peak:20,miss:.31});while(g.S.mode=='play')g.step(1/120)});
 await q.waitForTimeout(500);await q.screenshot({path:'splat.png'});
 ok('resting gets you evicted',(await sim(q,16,3.2)).on!='board');
-ok('fake nest drops you',(await sim(q,35,1.6)).on=='nest'&&(await sim(q,35,4)).on!='nest');
+ok('fake nest drops you',(await sim(q,55,1.6)).on=='nest'&&(await sim(q,55,4)).on!='nest');
 ok('splat resets save',await q.evaluate(()=>{game.reset();return JSON.parse(localStorage.eggfridge).splats>0}));
 await sim(q,22,1);await q.waitForTimeout(300);await q.reload();await q.waitForFunction(()=>!document.getElementById('go').disabled);
 ok('save resumes on the glass shelf',await q.textContent('#go')=='Keep climbing');await q.click('#go');await q.waitForTimeout(2500);ok('resumed height',await q.evaluate(()=>game.S.y>18));await q.screenshot({path:'glass.png'});
