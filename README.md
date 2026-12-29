@@ -27,12 +27,10 @@ Then open http://localhost:8123.
 
 A game controller works too: left stick to move, A to jump, right stick to look, Start to pause.
 
-**Watch a bot win** on the menu plays the whole climb for you.
-
 ## Files
 
 - `index.html`: the whole game. The physics in `step()` never touches the screen, so the climb can be tested without one.
-- `models.json`, `tex/`, `voice.json`: kitchen models, surface textures and the 111 narrator lines.
+- `models.json`, `tex/`, `voice.json`: kitchen models, surface textures and the 109 narrator lines.
 - `vendor/`: three.js and the fonts, with their licences.
 - `vercel.json`, `.vercelignore`, `manifest.webmanifest`: the web version. Vercel serves the files as they are, with no build step.
 - `app.js`, `package.json`, `icon.png`: the desktop app (Electron).
@@ -61,12 +59,11 @@ node test/play.js shots     # traps, saving and the win card
 node test/stick.js          # joystick and jump button, with mouse and touch
 node test/replay.js         # slow-motion replay, pause and awards
 node test/pad.js            # game controller
-node test/demo.js           # "Watch a bot win"
 node test/sound.js          # every recorded line plays
 npm run test:app            # the desktop app
 ```
 
-Rule for the course: every trap works the same way each time and can be beaten. After changing the course or the physics, run `node test/take.js` to pick a new `TAKE` for "Watch a bot win".
+Rule for the course: every trap works the same way each time and can be beaten. After changing the course or the physics, run `node test/sim.js`: the bot must still win some of its climbs.
 
 ## Remake the assets
 

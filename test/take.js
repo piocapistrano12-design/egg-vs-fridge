@@ -1,5 +1,0 @@
-// finds start times from which the bot wins, for TAKE in index.html
-const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:300,height:200}});p.on('pageerror',e=>console.log('PAGEERROR',e.message));
-await p.goto('http://localhost:8123/index.html');await p.waitForFunction(()=>!document.getElementById('go').disabled,{timeout:60000});await p.evaluate(()=>document.getElementById('go').click());
-console.log(await p.evaluate(()=>{const g=game,{S,P,In}=g;g.manual();const run=T=>{for(const q of P)q.fall0=0;S.time=T;S.held=false;g.reset();const me=g.pilot();for(let t=0;t<90*120;t++){if(S.mode=='won')return t/120;if(S.mode=='splat')return 0;me.think();g.step(1/120)}return 0};
- const out=[];for(let T=0;T<12;T+=.1){const r=[-.02,-.01,0,.01,.02].map(d=>run(T+d));if(r.every(x=>x))out.push(T.toFixed(1)+':'+r[2].toFixed(1))}return out.join(' ')}));await b.close()})();

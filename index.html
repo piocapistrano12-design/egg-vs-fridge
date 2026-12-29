@@ -36,8 +36,7 @@ svg{display:block;width:26px;height:26px}
 .chip{display:flex;align-items:center;gap:8px;background:var(--cream);border:4px solid var(--ink);border-radius:18px;padding:5px 14px 5px 9px;box-shadow:inset 0 -4px 0 #00000014,0 5px 0 var(--ink)}
 .chip b{font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
 #snd{margin-left:auto;pointer-events:auto;min-height:48px;width:52px;padding:0;display:grid;place-items:center}
-#pz{pointer-events:auto;min-height:48px;width:52px;padding:0;display:grid;place-items:center}.demo #pz{display:none}
-#stop{display:none;pointer-events:auto;min-height:48px;padding:0 14px;font-size:17px}.demo #stop{display:block}.demo #stick,.demo #jump{display:none}
+#pz{pointer-events:auto;min-height:48px;width:52px;padding:0;display:grid;place-items:center}
 #rail{position:fixed;right:max(30px,env(safe-area-inset-right));top:96px;bottom:44px;width:22px;background:var(--cream);border:4px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);pointer-events:none}
 .touch #rail{bottom:190px}
 #fill{position:absolute;inset:0;transform:scaleY(0);transform-origin:bottom;will-change:transform;background:var(--mint);border-radius:10px}
@@ -98,7 +97,6 @@ kbd{font:inherit;background:var(--cream);border:3px solid var(--ink);border-bott
   <div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="#16302a" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8.5" fill="#fff"/><path d="M12 8.5V13l3 2M9.5 2h5"/></svg><b id="t" aria-label="time wasted">0:00</b></div>
   <button id="snd" class="alt" aria-label="Mute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="wave" d="M16.5 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg></button>
   <button id="pz" class="alt" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
-  <button id="stop">Stop</button>
 </div>
 <div id="rail" hidden><div id="fill"></div><div id="marks"></div><span id="bst">best</span><span id="h">0 cm</span></div>
 <div id="splat" hidden><h2>Splat</h2><p id="loss"></p></div>
@@ -107,7 +105,7 @@ kbd{font:inherit;background:var(--cream);border:3px solid var(--ink);border-bott
 <main id="menu">
   <h1><span>Egg <small>vs</small></span><span>fridge</span></h1>
   <p id="load">Climb the fridge. Reach the nest. There are no checkpoints, and you are an egg.</p>
-  <div class="row"><button id="go" disabled>Loading</button><button id="watch" class="alt" disabled>Watch a bot win</button></div>
+  <div class="row"><button id="go" disabled>Loading</button></div>
   <div class="row"><button id="easy" class="alt" aria-pressed="false">Easy mode: off</button><button id="hat" class="alt">Hat: none</button><button id="cups" class="alt">Awards</button><button id="opts" class="alt">Settings</button></div>
   <p id="keys"><span><kbd>WASD</kbd>or hold the mouse and drag: move</span><span><kbd>Space</kbd>or click: jump</span><span><kbd>Scroll</kbd>look</span><span><kbd>R</kbd>give up</span><span><kbd>Esc</kbd>pause</span></p>
 </main>
@@ -660,7 +658,7 @@ function play_(h,ice){ // called every frame; writes the next few notes ahead of
   }
 }
 const band_=on=>{if(!ac)return;const t=ac.currentTime;if(on){tone_.frequency.cancelScheduledValues(t);tone_.frequency.setTargetAtTime(9000,t,.05);if(!tune.on){tune.i=0;tune.next=t+.35}tune.on=true}else{tune.on=false;tone_.frequency.setTargetAtTime(120,t,.09);for(let i=0;i<5;i++)tone(300-i*38,250-i*38,.16,'triangle',.05,i*.05)}};
-const LINES={"start":"Climb the fridge. It's only a fridge.","back":"Oh. You came back.","saved":"We saved your position. Good luck with it.","again":"Why?","bonnet":"Easy mode adds a bonnet. That's all it does.","nobonnet":"No bonnet. Very brave.","toast":"That is toast. It holds you exactly as well as toast would.","notsafe":"You read the sign, and you ignored it. Growth.","safe":"The sign said safe. It didn't say for whom.","flag":"Checkpoint saved!","butter":"Butter. Good luck stopping.","shy":"It moved. You saw it move. Nobody will believe you.","pan":"That pan is on, by the way.","whisk":"Mind the whisk.","rest":"A rest area. Take your time.","tomato":"Here comes the ketchup, before it was ketchup.","glass":"Very clean, that. You can hardly see it.","shy2":"This one goes the other way.","safe2":"This time, the sign was honest. Trust issues?","notsafe2":"It literally said, not safe.","whisk2":"Same whisk. More coffee.","toaster":"And up you pop!","nearly":"So close. Imagine falling now.","hot":"Hot pan is hot.","evict":"Rest period over.","trap":"Just kidding.","fakewin":"Congratulations! You did it!","hop1":"The nest would prefer not to.","hop2":"Once more. For content.","rate":"Lovely. We rounded it up to five.","popup":"Quick question.","restart":"Restarting on purpose still counts as a splat.","nocheck":"Sorry. No checkpoint was found.","won":"I have nothing prepared for this.","caught1":"You survived. You just get to do most of it again.","caught2":"Saved by a lower shelf. How generous. How far down.","caught3":"Still alive. Look up. That's where you were.","caught4":"Good news, you lived. Bad news, everything else.","low1":"You fell off the easy part.","low2":"That was the tutorial.","low3":"My nan got higher than that, and she's a photograph.","low4":"Bold strategy, hitting the floor.","low5":"The fridge isn't even trying yet.","low6":"Already? I'd only just sat down.","low7":"Some people warm up first.","mid1":"And back to the bottom you go.","mid2":"You had it. And then you were you.","mid3":"Scrambled.","mid4":"Gravity remains undefeated.","mid5":"I'd say good try, but I watched it.","mid6":"That jump was optional, technically.","mid7":"Have you considered a different hobby? Sitting, perhaps?","mid8":"I blinked. What happened? Never mind, I can see it.","mid9":"No, no, that was definitely the controls.","mid10":"Interesting. Wrong, but interesting.","high1":"Oh no. All that progress. Anyway.","high2":"You were so close that it's honestly funnier.","high3":"I'm going to remember that one fondly.","high4":"Take a breath. Then do every single jump again.","high5":"That one hurt me too. No it didn't.","high6":"Please don't throw anything. It's only an egg.","high7":"Would you like a moment? You're not getting one.","same1":"That one again. At this point, it's a relationship.","same2":"Same place. Same egg. Same result.","same3":"You know it does that, right?","near1":"So close. I measured it. It's on the screen.","near2":"Missed it by a crumb.","best1":"New personal best. Try not to ruin it.","best2":"Your best yet. No pressure.","quick":"That was quick.","idle1":"Take your time. The fridge isn't going anywhere.","idle2":"If you never jump, you can't fall. Clever.","idle3":"Are you thinking? It's hard to tell from here.","ten":"Ten splats. We're going to need more eggs.","twentyfive":"Twenty five splats. That's two dozen eggs, and a spare.","fifty":"Fifty splats. I've started naming them.","hundred":"One hundred splats. I'm not even angry. I'm impressed.","freezer":"Nearly there was a joke. Welcome to the freezer.","ice":"Ice. It's like butter, but it hates you.","blink":"This shelf only exists when the light is on. Just like in your fridge.","jelly":"Jelly. You can't stand still on it. You can barely stand it.","wind":"Do you feel a draught?","shortcut":"You took the shortcut. It was short.","notshortcut":"You ignored the shortcut. Look at you, learning.","drip":"Careful. Things fall here. Not only you.","lift":"A lift. It goes up. It also goes down.","slide":"Your tray has places to be.","bonkice":"That was an icicle. It says hello.","replay1":"Let's see that again.","replay2":"Slower. I want to enjoy it.","replay3":"And here is where it all went wrong.","replay4":"Notice the confidence. Notice where it goes.","skip":"You can't skip it in real life.","pause1":"Paused. The egg is grateful.","pause2":"Taking a break won't make it easier.","pause3":"I'll wait. I've got nothing but time.","quit":"Leaving already? The fridge wins by default.","hat":"A hat. That will help.","award1":"You earned an award. Try not to feel proud.","award2":"Another award. For another mistake.","top":"The top of the fridge. There's a nest up here somewhere.","crack":"You've got a little crack. Nobody will notice.","bot":"Finally. Somebody who can play.","botwon":"See? It was the controls after all.","high8":"All that way up, and gravity remembered you.","high9":"I'd frame that one, if I were you.","mid11":"You looked down. Never look down.","mid12":"Oh, that's a shame. Again.","low8":"Hello again, floor.","far1":"From the freezer to the floor. That's a record in several countries.","far2":"You were in the freezer. Now you're breakfast."};
+const LINES={"start":"Climb the fridge. It's only a fridge.","back":"Oh. You came back.","saved":"We saved your position. Good luck with it.","again":"Why?","bonnet":"Easy mode adds a bonnet. That's all it does.","nobonnet":"No bonnet. Very brave.","toast":"That is toast. It holds you exactly as well as toast would.","notsafe":"You read the sign, and you ignored it. Growth.","safe":"The sign said safe. It didn't say for whom.","flag":"Checkpoint saved!","butter":"Butter. Good luck stopping.","shy":"It moved. You saw it move. Nobody will believe you.","pan":"That pan is on, by the way.","whisk":"Mind the whisk.","rest":"A rest area. Take your time.","tomato":"Here comes the ketchup, before it was ketchup.","glass":"Very clean, that. You can hardly see it.","shy2":"This one goes the other way.","safe2":"This time, the sign was honest. Trust issues?","notsafe2":"It literally said, not safe.","whisk2":"Same whisk. More coffee.","toaster":"And up you pop!","nearly":"So close. Imagine falling now.","hot":"Hot pan is hot.","evict":"Rest period over.","trap":"Just kidding.","fakewin":"Congratulations! You did it!","hop1":"The nest would prefer not to.","hop2":"Once more. For content.","rate":"Lovely. We rounded it up to five.","popup":"Quick question.","restart":"Restarting on purpose still counts as a splat.","nocheck":"Sorry. No checkpoint was found.","won":"I have nothing prepared for this.","caught1":"You survived. You just get to do most of it again.","caught2":"Saved by a lower shelf. How generous. How far down.","caught3":"Still alive. Look up. That's where you were.","caught4":"Good news, you lived. Bad news, everything else.","low1":"You fell off the easy part.","low2":"That was the tutorial.","low3":"My nan got higher than that, and she's a photograph.","low4":"Bold strategy, hitting the floor.","low5":"The fridge isn't even trying yet.","low6":"Already? I'd only just sat down.","low7":"Some people warm up first.","mid1":"And back to the bottom you go.","mid2":"You had it. And then you were you.","mid3":"Scrambled.","mid4":"Gravity remains undefeated.","mid5":"I'd say good try, but I watched it.","mid6":"That jump was optional, technically.","mid7":"Have you considered a different hobby? Sitting, perhaps?","mid8":"I blinked. What happened? Never mind, I can see it.","mid9":"No, no, that was definitely the controls.","mid10":"Interesting. Wrong, but interesting.","high1":"Oh no. All that progress. Anyway.","high2":"You were so close that it's honestly funnier.","high3":"I'm going to remember that one fondly.","high4":"Take a breath. Then do every single jump again.","high5":"That one hurt me too. No it didn't.","high6":"Please don't throw anything. It's only an egg.","high7":"Would you like a moment? You're not getting one.","same1":"That one again. At this point, it's a relationship.","same2":"Same place. Same egg. Same result.","same3":"You know it does that, right?","near1":"So close. I measured it. It's on the screen.","near2":"Missed it by a crumb.","best1":"New personal best. Try not to ruin it.","best2":"Your best yet. No pressure.","quick":"That was quick.","idle1":"Take your time. The fridge isn't going anywhere.","idle2":"If you never jump, you can't fall. Clever.","idle3":"Are you thinking? It's hard to tell from here.","ten":"Ten splats. We're going to need more eggs.","twentyfive":"Twenty five splats. That's two dozen eggs, and a spare.","fifty":"Fifty splats. I've started naming them.","hundred":"One hundred splats. I'm not even angry. I'm impressed.","freezer":"Nearly there was a joke. Welcome to the freezer.","ice":"Ice. It's like butter, but it hates you.","blink":"This shelf only exists when the light is on. Just like in your fridge.","jelly":"Jelly. You can't stand still on it. You can barely stand it.","wind":"Do you feel a draught?","shortcut":"You took the shortcut. It was short.","notshortcut":"You ignored the shortcut. Look at you, learning.","drip":"Careful. Things fall here. Not only you.","lift":"A lift. It goes up. It also goes down.","slide":"Your tray has places to be.","bonkice":"That was an icicle. It says hello.","replay1":"Let's see that again.","replay2":"Slower. I want to enjoy it.","replay3":"And here is where it all went wrong.","replay4":"Notice the confidence. Notice where it goes.","skip":"You can't skip it in real life.","pause1":"Paused. The egg is grateful.","pause2":"Taking a break won't make it easier.","pause3":"I'll wait. I've got nothing but time.","quit":"Leaving already? The fridge wins by default.","hat":"A hat. That will help.","award1":"You earned an award. Try not to feel proud.","award2":"Another award. For another mistake.","top":"The top of the fridge. There's a nest up here somewhere.","crack":"You've got a little crack. Nobody will notice.","high8":"All that way up, and gravity remembered you.","high9":"I'd frame that one, if I were you.","mid11":"You looked down. Never look down.","mid12":"Oh, that's a shame. Again.","low8":"Hello again, floor.","far1":"From the freezer to the floor. That's a record in several countries.","far2":"You were in the freezer. Now you're breakfast."};
 const store=(()=>{try{return JSON.parse(localStorage.eggfridge||'{}')}catch{return{}}})();
 const put_=()=>{try{localStorage.eggfridge=JSON.stringify(store)}catch{}};
 const set={music:.6,voice:1,fx:.9,sens:1,pic:'auto',shake:true,replay:true,...store.set};
@@ -710,16 +708,15 @@ const pick=(k,n)=>{let b=bags[k]??=[];if(!b.length){b.push(...Array.from({length
 let fallFrom=0;
 S.best=+store.best||0;S.splats=+store.splats||0;
 // the save only ever keeps where you ended up, good or bad: closing the tab will not undo a fall
-let demo=null;
-const keep=()=>{if(demo)return;const i=P.indexOf(S.on);Object.assign(store,{v:2,best:S.best,splats:S.splats,run:S.run,at:S.mode=='play'&&i>=0&&!S.on.trap&&S.on.t!='top'?i:0,falls});put_()};
+const keep=()=>{const i=P.indexOf(S.on);Object.assign(store,{v:2,best:S.best,splats:S.splats,run:S.run,at:S.mode=='play'&&i>=0&&!S.on.trap&&S.on.t!='top'?i:0,falls});put_()};
 if(store.v!=2&&store.at>32)store.at=32; // saves from before the freezer existed
-store.life=+store.life||+store.splats||0;store.cups??={};
+store.life=+store.life||+store.splats||0;store.cups??={};delete store.cups.bot; // an award that is gone
 const CUPS={
  egg:['Scrambled','Fall to the floor.'],toast:['Breakfast','Break the toast.'],sign:['Literacy','Trust the wrong sign.'],hot:['Well done','Sit in a hot pan.'],whisk:['Beaten','Meet the whisk.'],flag:['Optimist','Believe in the checkpoint.'],
  zone:['Nearly there','Discover the freezer.'],short:['Life hack','Take the shortcut.'],ice:['Look up','Get hit by an icicle.'],crack:['Structural damage','Live with three cracks.'],high:['So close','Fall from the top tenth.'],
- s25:['Frequent flyer','25 splats.'],s100:['Omelette','100 splats.'],nap:['Work-life balance','Pause the game.'],bot:['Spectator','Watch the bot finish.'],nest:['It was fake','Believe in the nest.'],win:['Egg over fridge','Reach the real nest.'],fast:['Show-off','Win in under 3 minutes.']};
+ s25:['Frequent flyer','25 splats.'],s100:['Omelette','100 splats.'],nap:['Work-life balance','Pause the game.'],nest:['It was fake','Believe in the nest.'],win:['Egg over fridge','Reach the real nest.'],fast:['Show-off','Win in under 3 minutes.']};
 let toastT;
-function cup(k){if(demo&&k!='bot'||store.cups[k])return;store.cups[k]=1;put_();$('toast').innerHTML=`Award<b>${CUPS[k][0]}</b>`;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),3200);if(ac)chime(784,988,1175)}
+function cup(k){if(store.cups[k])return;store.cups[k]=1;put_();$('toast').innerHTML=`Award<b>${CUPS[k][0]}</b>`;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),3200);if(ac)chime(784,988,1175)}
 const owns=i=>{const n=HATS[i][1];return n<0?!!store.cups.win:store.life>=n};
 const wear=i=>hatG.forEach((g,k)=>g.visible=k==i&&!bonnet.visible);
 let hat=owns(store.hat|0)?store.hat|0:0;
@@ -748,7 +745,7 @@ ev=(k,p)=>{
   }
   if(k=='caught'){if(crackN<3)cracks[crackN++].visible=true;if(crackN==3)cup('crack');say(crackN==1&&!seen.has('crack')?(seen.add('crack'),'crack'):pick('caught',4))}
   if(k=='splat'){
-    band_(false);if(!demo){store.life++;cup('egg');if(store.life>=25)cup('s25');if(store.life>=100)cup('s100');if(S.peak>TOP*.9)cup('high')}
+    band_(false);store.life++;cup('egg');if(store.life>=25)cup('s25');if(store.life>=100)cup('s100');if(S.peak>TOP*.9)cup('high');
     tape.want=set.replay&&!calm&&S.lost>18&&overs++%3==0;
     falls.push(S.lost);if(falls.length>40)falls.shift();marks();
     $('loss').textContent=`Lost ${S.lost*10|0} cm.${S.miss?` Missed by ${(S.miss*10).toFixed(1)} cm.`:''}`;$('splat').hidden=false;setTimeout(()=>$('splat').hidden=true,1600);setTimeout(()=>S.mode=='splat'&&$('wipe').classList.add('on'),1400);
@@ -756,8 +753,8 @@ ev=(k,p)=>{
     const n=S.splats,same=S.spot===lastSpot;lastSpot=S.spot;S.was=S.best;
     say(flagged?'nocheck':n==10?'ten':n==25?'twentyfive':n==50?'fifty':n==100?'hundred':S.miss&&S.miss<.25?pick('near',2):same&&n%2?pick('same',3):S.run-S.life<7?'quick':fallFrom>COLD&&n%3==0?pick('far',2):fallFrom>TOP*.62?pick('high',9):fallFrom>8?pick('mid',12):pick('low',8));flagged=false;
   }
-  if(k=='won'){band_(false);if(demo)cup('bot');else{cup('win');if(S.run<180)cup('fast');store.fast=min(store.fast||1e9,S.run);store.wins=(store.wins|0)+1}party();keep();chime(523,659,784,1046,1318);say(demo?'botwon':'won');
-    $('bill').innerHTML=[['Time wasted',clock(S.run)],['Fastest ever',demo?'Not telling':clock(store.fast)],['Eggs broken',S.splats],['Cartons',Math.ceil(S.splats/12)],['Nests moved',2],['Dignity','Out of stock']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');$('wh').innerHTML=demo?'See?<br>It can be done.':'Fine.<br>You won.';$('wt').textContent=demo?'A bot did this. It has no thumbs.':'No refunds. You cannot put this on a CV.';$('copy').hidden=!!demo;$('again').textContent=demo?'My turn':'Do it again';
+  if(k=='won'){band_(false);cup('win');if(S.run<180)cup('fast');store.fast=min(store.fast||1e9,S.run);store.wins=(store.wins|0)+1;party();keep();chime(523,659,784,1046,1318);say('won');
+    $('bill').innerHTML=[['Time wasted',clock(S.run)],['Fastest ever',clock(store.fast)],['Eggs broken',S.splats],['Cartons',Math.ceil(S.splats/12)],['Nests moved',2],['Dignity','Out of stock']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
     setTimeout(()=>S.mode=='won'&&($('won').hidden=false),1400)}
 };
 S.was=S.best;S.fell=0;
@@ -773,7 +770,6 @@ const keys=new Set();let sx=0,sy=0,look=0,pitch=0,yaw=PI/2;const C={x:0,y:0,z:0,
 const map={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d',KeyW:'w',KeyS:'s',KeyA:'a',KeyD:'d',Space:'j'};
 addEventListener('keydown',e=>{
   if(tape.on){tape.skip=1;return}
-  if(demo){if(e.code=='Escape')unwatch();return}
   if(!$('awards').hidden){if(e.code=='Escape')$('ax').click();return}
   if(e.code=='Escape'||e.code=='KeyP'&&S.mode=='play'){e.preventDefault();if(paused||!$('pause').hidden)unpause();else pause();return}
   if(paused)return;
@@ -802,13 +798,12 @@ const playing=()=>!paused&&(S.mode=='play'||S.mode=='splat');
 view.onpointerdown=e=>{
   if(tape.on){tape.skip=1;return}
   if(!playing()||e.button)return;
-  if(demo){drag=[e.clientX,e.clientY,e.pointerId];return}
   try{view.setPointerCapture(e.pointerId)}catch{}
   if(hold||e.pointerType=='touch'&&e.clientX>innerWidth*.6){hopAt(e);drag=[e.clientX,e.clientY,e.pointerId];return} // keep dragging the jump finger to look around
   hold={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,far:0};st.classList.add('on');steer(e);
 };
 // a second mouse button never fires pointerdown while the first is held, so the right button is read here
-view.onmousedown=e=>{if(e.button==2&&playing()&&!demo){hopAt(e);if(!hold)drag=[e.clientX,e.clientY,1]}};
+view.onmousedown=e=>{if(e.button==2&&playing()){hopAt(e);if(!hold)drag=[e.clientX,e.clientY,1]}};
 view.oncontextmenu=e=>e.preventDefault();
 view.addEventListener('wheel',e=>{e.preventDefault();look+=e.deltaX*.004*set.sens;pitch=clamp(pitch+e.deltaY*.01,-3,6)},{passive:false});
 addEventListener('pointermove',e=>{
@@ -828,7 +823,7 @@ function pause(menu){if(!menu&&S.mode!='play')return;paused=!menu;keys.clear();l
 function unpause(){paused=false;$('pause').hidden=true;document.activeElement?.blur();prev=0;if(ac)tone_.frequency.setTargetAtTime(9000,ac.currentTime,.1)}
 $('pz').onclick=()=>pause();$('opts').onclick=()=>{wake();pause(1)};$('res').onclick=unpause;
 $('quit').onclick=()=>{unpause();toMenu();say('quit')};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.mode=='play'&&!demo&&auto)pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.mode=='play'&&auto)pause()});
 $('cups').onclick=()=>{$('ah').textContent=`Awards: ${Object.keys(store.cups).length} of ${Object.keys(CUPS).length}`;$('list').innerHTML=Object.entries(CUPS).map(([k,[a,b]])=>`<li class="${store.cups[k]?'':'no'}"><b>${store.cups[k]?a:'???'}</b>${b}</li>`).join('');$('awards').hidden=false;$('ax').focus({preventScroll:true})};
 $('ax').onclick=()=>{$('awards').hidden=true;$('cups').focus()};
 $('hat').onclick=()=>{wake();hat=(hat+1)%HATS.length;hatName();wear(hat);if(owns(hat)){store.hat=hat;put_();if(hat)say('hat')}};
@@ -841,7 +836,7 @@ function gamepad(dt){
   look+=z(g.axes[2]||0)*dt*2.6*set.sens;pitch=clamp(pitch+z(g.axes[3]||0)*dt*7,-3,6);
   const now=b(0)|b(9)<<1,hit_=now&~padWas;padWas=now;pad.j=!!b(0);
   if(hit_&&tape.on){tape.skip=1;return}
-  if(hit_&2){if(S.mode=='menu')$('go').click();else if(paused)unpause();else if(!demo)pause()}
+  if(hit_&2){if(S.mode=='menu')$('go').click();else if(paused)unpause();else pause()}
   else if(hit_&1&&S.mode=='menu'&&$('pause').hidden&&$('awards').hidden)$('go').click();
 }
 $('easy').onclick=e=>{bonnet.visible=!bonnet.visible;wear(hat);e.target.textContent='Easy mode: '+(bonnet.visible?'on':'off');e.target.ariaPressed=bonnet.visible;wake();say(bonnet.visible?'bonnet':'nobonnet')};
@@ -877,23 +872,13 @@ function pilot(){
   };
   return me;
 }
-// the bot's run never touches the player's own save, score or position
-const TAKE=7.3; // kitchen clock at the start, picked with test/take.js: wins every time
-function watch(){
-  demo={...pilot(),mine:{best:S.best,splats:S.splats,run:S.run,falls:[...falls]}};document.body.classList.add('demo');
-  Object.assign(S,{best:0,splats:0,run:0,time:TAKE,held:false});falls.length=0;P.forEach(p=>p.fall0=0);start();S.was=TOP*2;acc=0;say('bot');
-}
+// end of the playtest bot
 function toMenu(){
   hush();tune.on=false;tape.on=tape.want=false;$('tape').hidden=true;document.body.classList.remove('tape');reset();P.forEach(p=>p.fall0=0);In.x=In.z=0;In.jump=false;S.mode='menu';if(ac)tune.on=false;
   for(const i of['hud','rail','stick','jump','won','rate','splat'])$(i).hidden=true;$('say').classList.remove('on');$('menu').hidden=false;$('go').textContent=store.at?'Keep climbing':'Start climbing';look=pitch=0;
 }
-function unwatch(){
-  const m=demo.mine;toMenu();demo=null;document.body.classList.remove('demo');
-  Object.assign(S,{best:m.best,splats:m.splats,run:m.run,was:m.best});falls.length=0;falls.push(...m.falls);marks();seen.clear();rateN=0;flagged=false;$('watch').focus();
-}
-$('watch').onclick=watch;$('stop').onclick=unwatch;
 $('go').onclick=()=>{const at=store.at|0;start();resume(at);say(at?'saved':S.splats?'back':'start')};
-$('again').onclick=()=>{if(demo)return unwatch();S.run=0;S.splats=0;store.at=0;falls.length=0;P.forEach(p=>p.fall0=0);start();say('again')};
+$('again').onclick=()=>{S.run=0;S.splats=0;store.at=0;falls.length=0;P.forEach(p=>p.fall0=0);start();say('again')};
 $('copy').onclick=async e=>{const s=`I beat Egg vs fridge in ${clock(S.run)} with ${S.splats} splats. I am fine.`;try{await navigator.clipboard.writeText(s);e.target.textContent='Copied'}catch{$('wt').textContent=s}};
 
 /* ---------- frame ---------- */
@@ -1008,9 +993,8 @@ function frame(now){
   if(auto&&!paused){
     const f=(keys.has('w')-keys.has('s'))-sy-pad.y,r=(keys.has('d')-keys.has('a'))+sx+pad.x,l=max(1,hypot(f,r)),w=yaw+look;
     In.x=(cos(w)*f-sin(w)*r)/l;In.z=(sin(w)*f+cos(w)*r)/l;In.jump=keys.has('j')||pad.j;
-    if(demo){In.x=In.z=0;In.jump=false}
-    for(acc+=dt;acc>=H;acc-=H){demo?.think();step(H);if(tick^=1)record()}
-    if(S.mode=='play'&&!demo){if(f||r||In.jump||!S.on||S.on.hot)S.idle=0;else if((S.idle+=dt)>16){S.idle=-30;say(pick('idle',3))}}
+    for(acc+=dt;acc>=H;acc-=H){step(H);if(tick^=1)record()}
+    if(S.mode=='play'){if(f||r||In.jump||!S.on||S.on.hot)S.idle=0;else if((S.idle+=dt)>16){S.idle=-30;say(pick('idle',3))}}
   }
   draw(paused?0:dt,auto?acc/H:1);
   // if frames run late for a while, first drop the glow, then draw fewer pixels, before anyone notices a stutter
@@ -1024,12 +1008,12 @@ self.game={S,P,In,tape,set,store,cup,rollTape,step,reset,start,local,tomatoAt,TO
 const boot=d=>{
   room();fridge();P.forEach(build);S.x=P[0].x;S.y=P[0].y;S.z=P[0].z;S.on=P[0];
   gl.compile(scene,cam);scene.traverse(o=>o.material?.map&&gl.initTexture(o.material.map)); // no hitches the first time something comes into view
-  $('go').disabled=$('watch').disabled=false;$('go').textContent=store.at?'Keep climbing':'Start climbing';
+  $('go').disabled=false;$('go').textContent=store.at?'Keep climbing':'Start climbing';
   if(d?.s){start();Object.assign(S,d.s,{ox:d.s.x,oy:d.s.y,oz:d.s.z});S.on=null;S.peak=S.y} // a new version must not cost anyone their climb
   requestAnimationFrame(frame);
 };
 const hot=self.claude?.hot;
-hot?.snapshot?.(()=>S.mode=='play'&&!demo?{s:{x:S.x,y:S.y,z:S.z,run:S.run,splats:S.splats}}:{});
+hot?.snapshot?.(()=>S.mode=='play'?{s:{x:S.x,y:S.y,z:S.z,run:S.run,splats:S.splats}}:{});
 const go=()=>hot?.ready?hot.ready(boot):boot(hot?.data);
 // signs are painted once, so wait briefly for the lettering
 const type=Promise.race([document.fonts.load('40px "Titan One"').catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
