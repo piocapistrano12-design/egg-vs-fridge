@@ -30,7 +30,7 @@ A game controller works too: left stick to move, A to jump, right stick to look,
 ## Files
 
 - `index.html`: the whole game. The physics in `step()` never touches the screen, so the climb can be tested without one.
-- `models.json`, `tex/`, `voice.json`: kitchen models, surface textures and the 109 narrator lines.
+- `models.json`, `tex/`, `voice.json`: kitchen models, surface textures and the 198 narrator lines.
 - `vendor/`: three.js and the fonts, with their licences.
 - `vercel.json`, `.vercelignore`, `manifest.webmanifest`: the web version. Vercel serves the files as they are, with no build step.
 - `app.js`, `package.json`, `icon.png`: the desktop app (Electron).
@@ -59,6 +59,7 @@ node test/play.js shots     # traps, saving and the win card
 node test/stick.js          # joystick and jump button, with mouse and touch
 node test/replay.js         # slow-motion replay, pause and awards
 node test/pad.js            # game controller
+node test/heckle.js         # the narrator reacts to how you play, and never repeats too soon
 node test/sound.js          # every recorded line plays
 npm run test:app            # the desktop app
 ```

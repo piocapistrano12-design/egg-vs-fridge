@@ -1,7 +1,7 @@
 {
   "name": "egg-vs-fridge",
   "productName": "Egg vs Fridge",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "private": true,
   "description": "A 3D rage platformer. You are an egg. Climb the fridge.",
   "author": "gab",
